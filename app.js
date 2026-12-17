@@ -158,6 +158,21 @@ function levelBar(s){
    <p class="lvn">أقصى وزن تقدر ترفعه مرة وحدة (تقديري): <span class="en">${Math.round(L.best)} kg</span>${L.next?` · باقي <span class="en">${Math.ceil(L.next-L.best)} kg</span> لمستوى ${LV[L.li+1]}`:' · وصلت أعلى مستوى 🔥'}</p></div>`;
 }
 
+
+/* ================= صورك الخاصة (تنحفظ على الجهاز فقط) ================= */
+const IMG={};let idb=null;
+function idbOpen(){return new Promise((res,rej)=>{try{const r=indexedDB.open('gym-img',1);r.onupgradeneeded=()=>r.result.createObjectStore('img');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}})}
+function idbDo(mode,fn){return idbOpen().then(db=>new Promise((res,rej)=>{const tx=db.transaction('img',mode),st=tx.objectStore('img');const out=fn(st);tx.oncomplete=()=>res(out&&out.result);tx.onerror=()=>rej(tx.error)}))}
+async function loadImgs(){try{await idbDo('readonly',st=>{const c=st.openCursor();c.onsuccess=()=>{const k=c.result;if(k){IMG[k.key]=URL.createObjectURL(k.value);k.continue()}};return null})}catch(_){}}
+const imgSrc=s=>IMG[s]||`img/${s}.gif`;
+function shrink(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const M=900,k=Math.min(1,M/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?res(b):rej(),'image/jpeg',.82)};im.onerror=rej;im.src=u})}
+async function setImg(s,file){const b=await shrink(file);await idbDo('readwrite',st=>st.put(b,s));if(IMG[s])URL.revokeObjectURL(IMG[s]);IMG[s]=URL.createObjectURL(b)}
+async function delImg(s){await idbDo('readwrite',st=>st.delete(s));if(IMG[s])URL.revokeObjectURL(IMG[s]);delete IMG[s]}
+let picking=null;
+const picker=document.createElement('input');picker.type='file';picker.accept='image/*';picker.hidden=true;document.body.appendChild(picker);
+picker.addEventListener('change',async()=>{const f=picker.files[0],s=picking;picker.value='';if(!f||!s)return;
+  try{await setImg(s,f);toast('✓ تم تغيير الصورة');renderAll();if(detailS)renderDetail()}catch(_){toast('ما قدرت أحفظ الصورة')}});
+
 /* ================= شاشة التمرين ================= */
 function ring(p){const C=2*Math.PI*24;return `<svg class="ring" viewBox="0 0 58 58"><circle class="bgc" cx="29" cy="29" r="24"/><circle class="fgc" cx="29" cy="29" r="24" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-p)}" transform="rotate(-90 29 29)"/><text x="29" y="34" text-anchor="middle">${Math.round(p*100)}%</text></svg>`}
 
@@ -169,12 +184,13 @@ function exCard(s,k){
   const w=L?fmt(L.w):'',r=L?L.r:'';
   return `<article class="ex${done?' done':''}${open?' open':''}" data-s="${s}">
    <div class="exh"><div class="num">${done?'✓':k+1}</div>
-     <div class="thumb"><img src="img/${s}.gif" alt="" loading="lazy"></div>
+     <div class="thumb"><img src="${imgSrc(s)}" alt="" loading="lazy"></div>
      <div class="exi"><div class="nm">${e.n}</div><div class="mc">${e.m}</div><div class="chips">${chips2}</div></div>
      <svg class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
    </div>
    <div class="exb">
-     <div class="gif"><img src="img/${s}.gif" alt="${e.n}" loading="lazy"></div>
+     <div class="gif${IMG[s]?' own':''}"><img src="${imgSrc(s)}" alt="${e.n}" loading="lazy"></div>
+     <div class="imgact"><button data-a="pick">📷 ${IMG[s]?'غيّر الصورة':'حط صورتك'}</button>${IMG[s]?'<button data-a="unpick">↺ الرسمة الأصلية</button>':''}</div>
      ${levelBar(s)}
      ${bodyMap(s)}
      <a class="yt" href="${YTQ(e.y)}" target="_blank" rel="noopener"><svg width="22" height="22" viewBox="0 0 24 24"><path fill="#ff0000" d="M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12 31 31 0 0 0 1 16.8a3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1c.4-1.6.5-4.8.5-4.8s0-3.2-.5-4.8z"/><path fill="#fff" d="M9.7 15.1 15.5 12 9.7 8.9z"/></svg>شرح التمرين على يوتيوب</a>
@@ -197,6 +213,9 @@ function renderWork(){
 
 $('#v-work').addEventListener('click',e=>{
   if(e.target.closest('[data-go]')){go('set');return}
+  const pa=e.target.closest('[data-a]')?.dataset.a;const cs=e.target.closest('.ex')?.dataset.s;
+  if(pa==='pick'&&cs){picking=cs;picker.click();return}
+  if(pa==='unpick'&&cs){delImg(cs).then(()=>{toast('رجعت الرسمة الأصلية');renderAll()}).catch(()=>{});return}
   const card=e.target.closest('.ex');if(!card)return;const s=card.dataset.s;
   const a=e.target.closest('[data-a]')?.dataset.a;
   if(!a){ if(e.target.closest('.exh')){card.classList.toggle('open');card.classList.contains('open')?openSet.add(s):openSet.delete(s)} return}
@@ -249,7 +268,7 @@ function renderProg(){
   const start=new Date();start.setHours(0,0,0,0);start.setDate(start.getDate()-start.getDay()-28);
   let cal='';for(let i=0;i<35;i++){const d=new Date(start);d.setDate(start.getDate()+i);const k=dayKey(d.getTime());cal+=`<i class="${days.has(k)?'on':''}${k===TODAY()?' td':''}"></i>`}
   const seen=new Set(),list=[];DAYS.forEach(D=>D.ex.forEach(s=>{if(!seen.has(s)){seen.add(s);list.push(s)}}));
-  const rows=list.map(s=>{const B=best(s);return `<button class="prow" data-s="${s}"><div class="thumb" style="width:46px;height:54px;border-radius:12px"><img src="img/${s}.gif" alt="" loading="lazy"></div>
+  const rows=list.map(s=>{const B=best(s);return `<button class="prow" data-s="${s}"><div class="thumb" style="width:46px;height:54px;border-radius:12px"><img src="${imgSrc(s)}" alt="" loading="lazy"></div>
     <div class="exi"><div class="nm">${EX[s].n}</div><div class="mc" style="direction:rtl;font-family:inherit">${B?`أفضل: <span class="en">${fmt(B.w)} kg × ${B.r}</span>`:'ما فيه تسجيل'}</div></div>${spark(s)}${delta(s)}</button>`}).join('');
   $('#v-prog').innerHTML=`<div class="stats"><div class="stat"><b class="en">${days.size}</b><small>يوم تمرين</small></div><div class="stat"><b class="en">${ts.length}</b><small>مجموعة</small></div><div class="stat"><b class="en" style="color:var(--acc)">${prs}</b><small>رقم قياسي</small></div></div>
    <div class="sec">آخر ٥ أسابيع</div><div class="cal">${cal}</div><div class="calh"><span>أقدم</span><span>اليوم</span></div>
@@ -310,7 +329,7 @@ function renderSet(){
   <input type="file" id="file" accept="application/json,.json" hidden>
   <p class="info">الأوزان محفوظة على جهازك. ننصحك تسوي تصدير كل فترة وتحفظ الملف في الملفات أو iCloud، عشان لو غيّرت الجوال أو مسحت بيانات المتصفح ترجعها بالاستيراد.</p>
   ${standalone?'':`<div class="sec">ثبّت التطبيق</div><div class="set"><div class="it"><div class="l"><div class="ic" style="background:#2a1a10">📲</div><div>أضفه للشاشة الرئيسية<small>آيفون: من Safari اضغط زر المشاركة ⬆️ ثم «إضافة إلى الشاشة الرئيسية». أندرويد: من قائمة Chrome ⋮ ثم «تثبيت التطبيق».</small></div></div></div></div>`}
-  <p class="info" style="text-align:center;margin-top:18px">Workout Plan · v2.2</p>`;
+  <p class="info" style="text-align:center;margin-top:18px">Workout Plan · v2.3</p>`;
 }
 $('#v-set').addEventListener('click',async e=>{
   const rb=e.target.closest('#rest button');if(rb){ls.set(K.rest,+rb.dataset.v);renderSet();return}
@@ -338,7 +357,7 @@ $('#nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)g
 addEventListener('scroll',()=>$('#top').classList.toggle('sc',scrollY>4),{passive:true});
 
 function renderAll(){renderHeader();renderWork();if(view==='prog')renderProg();if(view==='set')renderSet()}
-renderAll();
+renderAll();loadImgs().then(()=>{if(Object.keys(IMG).length)renderAll()});
 // تحديث لو انفتح التطبيق في يوم جديد
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){LOG=ls.get(K.log,LOG);renderAll()}});
 
