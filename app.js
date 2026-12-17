@@ -265,7 +265,7 @@ function renderFocus(){
   const L=levelOf(s,BW(),entries(s));
   let rows='';
   for(let k=0;k<Math.max(tgt,T.length+ (T.length>=tgt?0:1));k++){
-    if(k<T.length){const x=T[k];rows+=`<div class="fr done"><span>مجموعة ${k+1}</span><span class="en">${fmt(x.w)} × ${x.r} ✓</span></div>`;continue}
+    if(k<T.length){const x=T[k];rows+=`<button class="fr done" data-f="edit" data-ts="${x.ts}"><span>مجموعة ${k+1}</span><span class="en">${fmt(x.w)} × ${x.r} ✓</span></button>`;continue}
     if(k===T.length){
       const w=P?fmt(P.w):'',r=P?P.r:'';
       rows+=`<div class="fr curr"><div class="frh"><span>مجموعة ${k+1}</span><span class="tag">الحالية</span></div>
@@ -293,6 +293,7 @@ $('#focus').addEventListener('click',e=>{
   const wi=$('#fw'),ri=$('#fr');
   const go=i=>{F.i=Math.max(0,Math.min(D.ex.length-1,i));F.big=false;ls.set(FK,F);renderFocus();$('#focus').scrollTop=0};
   if(a==='end'){focusEnd();return}
+  if(a==='edit'){editSet(s,+b.dataset.ts,()=>renderFocus());return}
   if(a==='img'){F.big=!F.big;renderFocus();return}
   if(a==='w+'||a==='w-'){const st=(EX[s].m.includes('Dumbbell')||EX[s].m.includes('Barbell'))?2.5:1;wi.value=fmt(Math.max(0,(parseFloat(wi.value)||0)+(a==='w+'?st:-st)));buzz(8);return}
   if(a==='r+'||a==='r-'){ri.value=Math.max(0,(parseInt(ri.value)||0)+(a==='r+'?1:-1));buzz(8);return}
@@ -306,6 +307,29 @@ $('#focus').addEventListener('click',e=>{
 });
 (()=>{let x0=null,y0=null;const el=$('#focus');el.addEventListener('touchstart',e=>{if(e.target.closest('input,.ctl'))return;x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
  el.addEventListener('touchend',e=>{if(x0==null||!F)return;const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;x0=null;if(Math.abs(dx)>70&&Math.abs(dy)<50){const D=DAYS[F.day];F.i=Math.max(0,Math.min(D.ex.length-1,F.i+(dx<0?1:-1)));F.big=false;ls.set(FK,F);renderFocus()}},{passive:true})})();
+
+
+/* تعديل مجموعة محفوظة */
+function editSet(s,ts,cb){
+  const x=(LOG[s]||[]).find(v=>v.ts===ts);if(!x)return;
+  const T=todayOf(s),idx=T.findIndex(v=>v.ts===ts);
+  const sh=$('#sheet'),bg=$('#sbg');detailS=null;
+  sh.innerHTML=`<div class="grab"></div><button class="x" data-close>✕</button><h2 style="padding-left:44px;font-family:inherit;direction:rtl">تعديل مجموعة ${idx>=0?idx+1:''}</h2><div class="sub en" style="text-align:right">${EX[s].n}</div>
+   <div class="fin" style="margin-top:16px"><div class="fst"><label>الوزن kg</label><div class="ctl"><button data-e="w-">−</button><input id="ew" type="number" inputmode="decimal" step="0.5" value="${fmt(x.w)}"><button data-e="w+">+</button></div></div>
+   <div class="fst"><label>تكرارات</label><div class="ctl"><button data-e="r-">−</button><input id="er" type="number" inputmode="numeric" value="${x.r}"><button data-e="r+">+</button></div></div></div>
+   <button class="fsave" data-e="save" style="width:100%;margin-top:12px">حفظ التعديل</button>
+   <button class="edel" data-e="del">حذف المجموعة</button>`;
+  bg.classList.add('on');sh.classList.add('on');
+  const close=()=>{bg.classList.remove('on');sh.classList.remove('on')};
+  sh.onclick=e=>{const b=e.target.closest('[data-e]');if(!b)return;const k=b.dataset.e,wi=$('#ew'),ri=$('#er');
+    if(k==='w+'||k==='w-'){const st=(EX[s].m.includes('Dumbbell')||EX[s].m.includes('Barbell'))?2.5:1;wi.value=fmt(Math.max(0,(parseFloat(wi.value)||0)+(k==='w+'?st:-st)));return}
+    if(k==='r+'||k==='r-'){ri.value=Math.max(0,(parseInt(ri.value)||0)+(k==='r+'?1:-1));return}
+    if(k==='save'){const w=parseFloat(wi.value),r=parseInt(ri.value);if(!(w>0)||!(r>0)){toast('اكتب الوزن وعدد التكرارات');return}
+      const old={w:x.w,r:x.r};x.w=w;x.r=r;if(!saveLog()){x.w=old.w;x.r=old.r;toast('ما قدرت أحفظ');return}close();sh.onclick=null;toast('✓ تم التعديل');renderAll();cb&&cb();return}
+    if(k==='del'){if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='متأكد؟ اضغط مرة ثانية';return}
+      const prev=LOG[s];LOG[s]=prev.filter(v=>v.ts!==ts);if(!saveLog()){LOG[s]=prev;toast('ما قدرت أحذف');return}close();sh.onclick=null;toast('تم الحذف');renderAll();cb&&cb();}
+  };
+}
 
 /* ================= مؤقت الراحة ================= */
 let tEnd=0,tInt=null;
@@ -373,12 +397,28 @@ function prHTML(){
     return `<button class="prc" data-s="${s}"><span class="pn">${EX[s].n}</span><b class="en">${fmt(B.w)}<small> kg</small></b><span class="pd">${p>0?`<span class="en up">+${p}%</span> · `:''}${dstr(B.ts)}</span></button>`}).join('')}</div>`;
 }
 
+
+function dayDetail(t){
+  const k=dayKey(t),items=[];
+  const seen=new Set();DAYS.forEach(D=>D.ex.forEach(s=>{if(seen.has(s))return;seen.add(s);const L=entries(s).filter(x=>dayKey(x.ts)===k);if(L.length)items.push([s,L])}));
+  if(!items.length)return;
+  const sets=items.reduce((n,[,L])=>n+L.length,0),vol=items.reduce((n,[,L])=>n+L.reduce((m,x)=>m+x.w*x.r,0),0);
+  const done=new Set(items.map(([s])=>s));let di=-1,bs=0;DAYS.forEach((D,i)=>{const c=D.ex.filter(s=>done.has(s)).length/D.ex.length;if(c>bs){bs=c;di=i}});
+  const isPR=(s,x)=>{const prev=entries(s).filter(v=>v.ts<x.ts);return prev.length&&x.w>Math.max(...prev.map(v=>v.w))};
+  const sh=$('#sheet'),bg=$('#sbg');sh.onclick=null;detailS=null;
+  sh.innerHTML=`<div class="grab"></div><button class="x" data-close>✕</button><h2 style="padding-left:44px;font-family:inherit;direction:rtl">${dstr(t,{weekday:'long',day:'numeric',month:'long'})}${di>=0?` · <span class="en">${DAYS[di].k}</span>`:''}</h2>
+   <div class="sub">${items.length} تمارين · ${sets} ${sets>2&&sets<11?'مجموعات':'مجموعة'} · رفعت ${vol>=1000?`<span class="en">${Math.round(vol/100)/10}</span> طن`:`<span class="en">${Math.round(vol)}</span> كيلو`}</div>
+   <div class="dlist">${items.map(([s,L])=>`<div class="ditem"><button class="dname" data-open="${s}">${EX[s].n}</button><div class="dsets">${L.map(x=>`<span class="en${isPR(s,x)?' pr':''}">${fmt(x.w)}×${x.r}${isPR(s,x)?' 🏆':''}</span>`).join('')}</div></div>`).join('')}</div>`;
+  bg.classList.add('on');sh.classList.add('on');
+  sh.onclick=e=>{const o=e.target.closest('[data-open]');if(o){sh.onclick=null;openDetail(o.dataset.open)}};
+}
+
 function renderProg(){
   const ts=allTs(),days=new Set(ts.map(dayKey));
   const prs=Object.keys(LOG).reduce((n,s)=>{let m=0,c=0;entries(s).forEach((x,i)=>{if(i&&x.w>m)c++;m=Math.max(m,x.w)});return n+c},0);
   // آخر 5 أسابيع
   const start=new Date();start.setHours(0,0,0,0);start.setDate(start.getDate()-start.getDay()-28);
-  let cal='';for(let i=0;i<35;i++){const d=new Date(start);d.setDate(start.getDate()+i);const k=dayKey(d.getTime());cal+=`<i class="${days.has(k)?'on':''}${k===TODAY()?' td':''}"></i>`}
+  let cal='';for(let i=0;i<35;i++){const d=new Date(start);d.setDate(start.getDate()+i);const k=dayKey(d.getTime());cal+=days.has(k)?`<button class="on${k===TODAY()?' td':''}" data-day="${d.getTime()}" aria-label="${dstr(d.getTime())}"></button>`:`<i class="${k===TODAY()?'td':''}"></i>`}
   const seen=new Set(),list=[];DAYS.forEach(D=>D.ex.forEach(s=>{if(!seen.has(s)){seen.add(s);list.push(s)}}));
   const rows=list.map(s=>{const B=best(s);return `<button class="prow" data-s="${s}"><div class="thumb" style="width:46px;height:54px;border-radius:12px"><img src="${imgSrc(s)}" alt="" loading="lazy"></div>
     <div class="exi"><div class="nm">${EX[s].n}</div><div class="mc" style="direction:rtl;font-family:inherit">${B?`أفضل: <span class="en">${fmt(B.w)} kg × ${B.r}</span>`:'ما فيه تسجيل'}</div></div>${spark(s)}${delta(s)}</button>`}).join('');
@@ -388,7 +428,7 @@ function renderProg(){
    <div class="sec">آخر ٥ أسابيع</div><div class="cal">${cal}</div><div class="calh"><span>أقدم</span><span>اليوم</span></div>
    <div class="sec">التمارين</div>${rows}`;
 }
-$('#v-prog').addEventListener('click',e=>{const b=e.target.closest('.prow,.prc');if(b)openDetail(b.dataset.s)});
+$('#v-prog').addEventListener('click',e=>{const dd=e.target.closest('[data-day]');if(dd){dayDetail(+dd.dataset.day);return}const b=e.target.closest('.prow,.prc');if(b)openDetail(b.dataset.s)});
 
 function bigChart(s){
   const E=entries(s);if(!E.length)return '';
@@ -403,7 +443,7 @@ function bigChart(s){
   return `<svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="direction:ltr"><defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a3d" stop-opacity=".35"/><stop offset="1" stop-color="#ff7a3d" stop-opacity="0"/></linearGradient></defs>${g}<path d="${area}" fill="url(#ga)"/><path d="${d}" fill="none" stroke="#ff7a3d" stroke-width="2.5" stroke-linejoin="round"/>${dots}${lab}</svg>`;
 }
 let detailS=null;
-function openDetail(s){detailS=s;renderDetail();$('#sbg').classList.add('on');$('#sheet').classList.add('on')}
+function openDetail(s){$('#sheet').onclick=null;detailS=s;renderDetail();$('#sbg').classList.add('on');$('#sheet').classList.add('on')}
 function closeSheet(){$('#sbg').classList.remove('on');$('#sheet').classList.remove('on');detailS=null}
 function renderDetail(){
   const s=detailS,E=entries(s),B=best(s);let m=0;const prSet=new Set();E.forEach((x,i)=>{if(i&&x.w>m)prSet.add(x.ts);m=Math.max(m,x.w)});
@@ -447,7 +487,7 @@ function renderSet(){
   <input type="file" id="file" accept="application/json,.json" hidden>
   <p class="info">الأوزان محفوظة على جهازك. ننصحك تسوي تصدير كل فترة وتحفظ الملف في الملفات أو iCloud، عشان لو غيّرت الجوال أو مسحت بيانات المتصفح ترجعها بالاستيراد.</p>
   ${standalone?'':`<div class="sec">ثبّت التطبيق</div><div class="set"><div class="it"><div class="l"><div class="ic" style="background:#2a1a10">📲</div><div>أضفه للشاشة الرئيسية<small>آيفون: من Safari اضغط زر المشاركة ⬆️ ثم «إضافة إلى الشاشة الرئيسية». أندرويد: من قائمة Chrome ⋮ ثم «تثبيت التطبيق».</small></div></div></div></div>`}
-  <p class="info" style="text-align:center;margin-top:18px">Workout Plan · v2.9</p>`;
+  <p class="info" style="text-align:center;margin-top:18px">Workout Plan · v3.0</p>`;
 }
 $('#v-set').addEventListener('click',async e=>{
   const rb=e.target.closest('#rest button');if(rb){ls.set('gym.restOn',rb.dataset.v==='1');renderSet();renderWork();return}
