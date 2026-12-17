@@ -280,7 +280,7 @@ function renderFocus(){
    <div class="ftop"><button class="fx" data-f="end">إنهاء</button><span>تمرين <span class="en">${F.i+1}</span> من <span class="en">${D.ex.length}</span> · خلصت <span class="en">${doneEx}</span></span></div>
    <div class="fpg">${D.ex.map((x,j)=>`<i class="${todayOf(x).length>=setsFor(x)?'ok':''}${j===F.i?' now':''}"></i>`).join('')}</div>
    <div class="fhead"><button class="fimg" data-f="img"><img src="${imgSrc(s)}" alt=""></button>
-     <div class="fhi"><div class="nm">${e.n}</div><div class="fsub">${L?`<b style="color:${LVC[Math.max(0,L.li)]}">${LV[Math.max(0,L.li)]}</b> · `:''}<span class="en">${esc(e.t)}</span></div>
+     <div class="fhi"><div class="nm">${(()=>{const E=entries(s);if(E.length<2)return "";const f=E[0].w,b=best(s).w,p=f>0?Math.round((b-f)/f*100):0;return p?`<span class="fpct">${p>0?"+":""}${p}%</span> `:""})()}${e.n}</div><div class="fsub">${L?`<b style="color:${LVC[Math.max(0,L.li)]}">${LV[Math.max(0,L.li)]}</b> · `:''}<span class="en">${esc(e.t)}</span></div>
      <div class="ftgt">الهدف <button data-f="t-">−</button><b class="en">${setsFor(s)}</b><button data-f="t+">+</button> مجموعات</div></div></div>
    ${F.big?`<div class="fbig"><img src="${imgSrc(s)}" alt="${e.n}"></div>`:''}
    <div class="flist">${rows}</div>
