@@ -214,10 +214,11 @@ function exCard(s,k){
 function renderWork(){
   const D=DAYS[cur],n=D.ex.filter(s=>todayOf(s).length).length,p=n/D.ex.length;
   const sugTxt=cur===sug?'':`<div class="sugg">المقترح اليوم: ${DAYS[sug].d} (${DAYS[sug].k})</div>`;
-  $('#v-work').innerHTML=`<div class="dsum"><div><h2>${D.d} · <span class="en">${D.k}</span></h2><p>${D.ex.length} تمارين · خلصت ${n}</p>${sugTxt}</div>${ring(p)}</div>`+D.ex.map(exCard).join('');
+  $('#v-work').innerHTML=`<div class="dsum"><div><h2>${D.d} · <span class="en">${D.k}</span></h2><p>${D.ex.length} تمارين · خلصت ${n}</p>${sugTxt}</div>${ring(p)}</div><button class="fstart" data-go2="focus">▶ ابدأ التمرين</button>`+D.ex.map(exCard).join('');
 }
 
 $('#v-work').addEventListener('click',e=>{
+  if(e.target.closest('[data-go2]')){const D=DAYS[cur];let i=D.ex.findIndex(x=>todayOf(x).length<setsFor(x));focusStart(i<0?0:i);return}
   if(e.target.closest('[data-go]')){go('set');return}
   const pa=e.target.closest('[data-a]')?.dataset.a;const cs=e.target.closest('.ex')?.dataset.s;
   if(pa==='pick'&&cs){picking=cs;picker.click();return}
@@ -244,9 +245,68 @@ function saveSet(s,w,r){
     if(!saveLog()){LOG[s].pop();toast('ما قدرت أحفظ، جرّب مرة ثانية');return}
     ls.set(K.lastDay,{i:cur,ts:ent.ts});ls.set('gym.dayDate',TODAY());ls.set(K.day,cur);
     buzz(isPR?[30,60,30,60,80]:25);
-    toast(isPR?`🔥 رقم قياسي جديد! ${fmt(w)} kg`:`✓ تم الحفظ ${fmt(w)}×${r}`,isPR);
+    toast(isPR?`🔥 رقم قياسي جديد! \u2066${fmt(w)} kg\u2069`:`✓ تم الحفظ \u2066${fmt(w)}×${r}\u2069`,isPR);
     openSet.add(s);renderHeader();renderWork();startTimer(s);
 }
+
+/* ================= وضع التمرين (قائمة المجموعات) ================= */
+const FK='gym.focus';
+const setsFor=s=>ls.get('gym.sets',{})[s]||3;
+let F=null; // {day,i}
+function focusStart(i){F={day:cur,i:i||0,date:TODAY()};ls.set(FK,F);document.body.classList.add('infocus');renderFocus();buzz(15)}
+function focusEnd(){const D=DAYS[F.day],n=D.ex.reduce((t,s)=>t+todayOf(s).length,0);F=null;ls.set(FK,null);document.body.classList.remove('infocus');$('#focus').innerHTML='';renderAll();if(n)toast(`💪 خلصت ${n} مجموعة اليوم`)}
+function focusPrev(s){const T=todayOf(s);return T.length?T[T.length-1]:last(s)}
+function renderFocus(){
+  const el=$('#focus');if(!F){el.innerHTML='';return}
+  const D=DAYS[F.day],s=D.ex[F.i],e=EX[s],T=todayOf(s),tgt=Math.max(setsFor(s),T.length),P=focusPrev(s);
+  const prevAll=entries(s).filter(x=>dayKey(x.ts)!==TODAY()),lastDayK=prevAll.length?dayKey(prevAll[prevAll.length-1].ts):null;
+  const lastSess=lastDayK?prevAll.filter(x=>dayKey(x.ts)===lastDayK):[];
+  const doneEx=D.ex.filter(x=>todayOf(x).length>=setsFor(x)).length;
+  const L=levelOf(s,BW(),entries(s));
+  let rows='';
+  for(let k=0;k<Math.max(tgt,T.length+ (T.length>=tgt?0:1));k++){
+    if(k<T.length){const x=T[k];rows+=`<div class="fr done"><span>مجموعة ${k+1}</span><span class="en">${fmt(x.w)} × ${x.r} ✓</span></div>`;continue}
+    if(k===T.length){
+      const w=P?fmt(P.w):'',r=P?P.r:'';
+      rows+=`<div class="fr curr"><div class="frh"><span>مجموعة ${k+1}</span><span class="tag">الحالية</span></div>
+        <div class="fin"><div class="fst"><label>الوزن kg</label><div class="ctl"><button data-f="w-">−</button><input id="fw" type="number" inputmode="decimal" step="0.5" value="${w}" placeholder="0"><button data-f="w+">+</button></div></div>
+        <div class="fst"><label>تكرارات</label><div class="ctl"><button data-f="r-">−</button><input id="fr" type="number" inputmode="numeric" value="${r}" placeholder="0"><button data-f="r+">+</button></div></div></div>
+        <div class="fbtn"><button class="fsave" data-f="save">✓ حفظ</button>${P?`<button class="fsame" data-f="same">↻ نفس السابقة <span class="en">${fmt(P.w)}×${P.r}</span></button>`:''}</div></div>`;
+      continue}
+    const h=lastSess[k];rows+=`<div class="fr"><span>مجموعة ${k+1}</span><span class="en dim">${h?`آخر مرة ${fmt(h.w)}×${h.r}`:'— × —'}</span></div>`;
+  }
+  const done=T.length>=tgt;
+  el.innerHTML=`<div class="fwrap">
+   <div class="ftop"><button class="fx" data-f="end">إنهاء</button><span>تمرين <span class="en">${F.i+1}</span> من <span class="en">${D.ex.length}</span> · خلصت <span class="en">${doneEx}</span></span></div>
+   <div class="fpg">${D.ex.map((x,j)=>`<i class="${todayOf(x).length>=setsFor(x)?'ok':''}${j===F.i?' now':''}"></i>`).join('')}</div>
+   <div class="fhead"><button class="fimg" data-f="img"><img src="${imgSrc(s)}" alt=""></button>
+     <div class="fhi"><div class="nm">${e.n}</div><div class="fsub">${L?`<b style="color:${LVC[Math.max(0,L.li)]}">${LV[Math.max(0,L.li)]}</b> · `:''}<span class="en">${esc(e.t)}</span></div>
+     <div class="ftgt">الهدف <button data-f="t-">−</button><b class="en">${setsFor(s)}</b><button data-f="t+">+</button> مجموعات</div></div></div>
+   ${F.big?`<div class="fbig"><img src="${imgSrc(s)}" alt="${e.n}"></div>`:''}
+   <div class="flist">${rows}</div>
+   ${done?`<div class="fdone">✓ خلصت ${e.n}<div class="fbtn"><button class="fsave" data-f="next">${F.i<D.ex.length-1?'التمرين التالي ←':'إنهاء التمرين'}</button><button class="fsame" data-f="extra">＋ مجموعة زيادة</button></div></div>`:''}
+   <div class="fnav"><button data-f="prev" ${F.i?'':'disabled'}>→ ${F.i?EX[D.ex[F.i-1]].n:''}</button><button data-f="nextx" ${F.i<D.ex.length-1?'':'disabled'}>${F.i<D.ex.length-1?EX[D.ex[F.i+1]].n:''} ←</button></div>
+  </div>`;
+}
+$('#focus').addEventListener('click',e=>{
+  const b=e.target.closest('[data-f]');if(!b||!F)return;const a=b.dataset.f,D=DAYS[F.day],s=D.ex[F.i];
+  const wi=$('#fw'),ri=$('#fr');
+  const go=i=>{F.i=Math.max(0,Math.min(D.ex.length-1,i));F.big=false;ls.set(FK,F);renderFocus();$('#focus').scrollTop=0};
+  if(a==='end'){focusEnd();return}
+  if(a==='img'){F.big=!F.big;renderFocus();return}
+  if(a==='w+'||a==='w-'){const st=(EX[s].m.includes('Dumbbell')||EX[s].m.includes('Barbell'))?2.5:1;wi.value=fmt(Math.max(0,(parseFloat(wi.value)||0)+(a==='w+'?st:-st)));buzz(8);return}
+  if(a==='r+'||a==='r-'){ri.value=Math.max(0,(parseInt(ri.value)||0)+(a==='r+'?1:-1));buzz(8);return}
+  if(a==='t+'||a==='t-'){const o=ls.get('gym.sets',{});o[s]=Math.max(1,Math.min(10,setsFor(s)+(a==='t+'?1:-1)));ls.set('gym.sets',o);renderFocus();return}
+  if(a==='save'){const w=parseFloat(wi.value),r=parseInt(ri.value);if(!(w>0)||!(r>0)){toast('اكتب الوزن وعدد التكرارات');return}cur=F.day;saveSet(s,w,r);renderFocus();return}
+  if(a==='same'){const P=focusPrev(s);if(P){cur=F.day;saveSet(s,P.w,P.r);renderFocus()}return}
+  if(a==='extra'){const o=ls.get('gym.sets',{});o[s]=todayOf(s).length+1;ls.set('gym.sets',o);renderFocus();return}
+  if(a==='next'){if(F.i<D.ex.length-1)go(F.i+1);else focusEnd();return}
+  if(a==='prev'){go(F.i-1);return}
+  if(a==='nextx'){go(F.i+1);return}
+});
+(()=>{let x0=null,y0=null;const el=$('#focus');el.addEventListener('touchstart',e=>{if(e.target.closest('input,.ctl'))return;x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
+ el.addEventListener('touchend',e=>{if(x0==null||!F)return;const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;x0=null;if(Math.abs(dx)>70&&Math.abs(dy)<50){const D=DAYS[F.day];F.i=Math.max(0,Math.min(D.ex.length-1,F.i+(dx<0?1:-1)));F.big=false;ls.set(FK,F);renderFocus()}},{passive:true})})();
+
 /* ================= مؤقت الراحة ================= */
 let tEnd=0,tInt=null;
 const REST_DEF={'deadlift':180,'hack-squat':150,'bench-press':150,'incline-bench-press':150,'dips':120,'shoulder-press':120,'close-grip-pulldown':120,'wide-grip-pulldown':120,'wide-grip-row':120,'close-grip-row':120,'chest-fly':90,'leg-extension':75,'leg-curl':75,'preacher-curl':75,'lateral-raise':60,'rear-delts':60,'triceps-pushdown':60,'hammer-curl':60,'calves':60,'hip-adduction':60,'hip-abduction':60};
@@ -348,7 +408,7 @@ function renderSet(){
   <input type="file" id="file" accept="application/json,.json" hidden>
   <p class="info">الأوزان محفوظة على جهازك. ننصحك تسوي تصدير كل فترة وتحفظ الملف في الملفات أو iCloud، عشان لو غيّرت الجوال أو مسحت بيانات المتصفح ترجعها بالاستيراد.</p>
   ${standalone?'':`<div class="sec">ثبّت التطبيق</div><div class="set"><div class="it"><div class="l"><div class="ic" style="background:#2a1a10">📲</div><div>أضفه للشاشة الرئيسية<small>آيفون: من Safari اضغط زر المشاركة ⬆️ ثم «إضافة إلى الشاشة الرئيسية». أندرويد: من قائمة Chrome ⋮ ثم «تثبيت التطبيق».</small></div></div></div></div>`}
-  <p class="info" style="text-align:center;margin-top:18px">Workout Plan · v2.7</p>`;
+  <p class="info" style="text-align:center;margin-top:18px">Workout Plan · v2.8</p>`;
 }
 $('#v-set').addEventListener('click',async e=>{
   const rb=e.target.closest('#rest button');if(rb){ls.set('gym.restOn',rb.dataset.v==='1');renderSet();renderWork();return}
@@ -377,8 +437,10 @@ $('#nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)g
 addEventListener('scroll',()=>$('#top').classList.toggle('sc',scrollY>4),{passive:true});
 
 function renderAll(){renderHeader();renderWork();if(view==='prog')renderProg();if(view==='set')renderSet()}
-renderAll();loadImgs().then(()=>{if(Object.keys(IMG).length)renderAll()});
+renderAll();
+{const f=ls.get(FK,null);if(f&&f.date===TODAY()&&DAYS[f.day]){F=f;cur=f.day;document.body.classList.add('infocus');renderFocus()}}
+loadImgs().then(()=>{if(Object.keys(IMG).length){renderAll();renderFocus()}});
 // تحديث لو انفتح التطبيق في يوم جديد
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){LOG=ls.get(K.log,LOG);renderAll()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){LOG=ls.get(K.log,LOG);renderAll();renderFocus();if(tEnd&&Date.now()<tEnd+6000){clearInterval(tInt);tInt=setInterval(tick,250);tick()}}});
 
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
