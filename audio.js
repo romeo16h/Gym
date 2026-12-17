@@ -75,8 +75,8 @@ function skip(s){au.currentTime=Math.max(0,Math.min((au.duration||0)-1,au.curren
 let lastSave=0;
 function savePos(){if(cur&&cur.kind==='pod'&&isFinite(au.currentTime)&&au.currentTime>0){cur.pos=au.currentTime;putMeta(cur).catch(()=>{})}}
 au.addEventListener('timeupdate',()=>{updBar();if(cur&&cur.kind==='pod'&&Date.now()-lastSave>5000){lastSave=Date.now();savePos()}});
-au.addEventListener('play',()=>{render();media()});
-au.addEventListener('pause',()=>{savePos();render()});
+au.addEventListener('play',()=>{try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(_){}render();media()});
+au.addEventListener('pause',()=>{try{if(navigator.audioSession)navigator.audioSession.type='ambient'}catch(_){}savePos();render()});
 au.addEventListener('ended',()=>{if(cur&&cur.kind==='pod'){cur.pos=0;putMeta(cur).catch(()=>{})}next(true)});
 addEventListener('pagehide',savePos);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)savePos()});
@@ -104,13 +104,14 @@ function ytSrc(x){
   const p='playsinline=1&autoplay=1&rel=0&modestbranding=1';
   return x.t==='list'?`https://www.youtube.com/embed/videoseries?list=${x.id}&${p}`:`https://www.youtube.com/embed/${x.id}?${p}${x.list?'&list='+x.list:''}`;
 }
+const ytMusic=x=>x.t==='list'?`https://music.youtube.com/playlist?list=${x.id}`:`https://music.youtube.com/watch?v=${x.id}${x.list?'&list='+x.list:''}`;
 const ytThumb=x=>x.t==='video'?`https://i.ytimg.com/vi/${x.id}/mqdefault.jpg`:'';
 function renderYT(){
   return `<div class="ytadd"><input id="yturl" type="url" inputmode="url" placeholder="الصق رابط أغنية أو قائمة تشغيل من يوتيوب" dir="ltr"><button id="ytgo">إضافة</button></div>
   ${ytNow?`<div class="ytbox"><iframe src="${ytSrc(ytNow)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe><button class="ytx" id="ytclose">✕ إيقاف</button></div>`:''}
-  ${YT.length?`<ul class="mlist">${YT.map((x,i)=>`<li class="${ytNow&&ytNow.id===x.id?'on':''}"><button class="mrow" data-yt="${i}"><span class="mic ytic">${ytThumb(x)?`<img src="${ytThumb(x)}" alt="">`:'▶︎'}</span><span class="mt"><b>${esc(x.name)}</b><small>${x.t==='list'?'قائمة تشغيل':'مقطع'} · يوتيوب</small></span></button><button class="mmore" data-ytmore="${i}" aria-label="خيارات">⋯</button></li>`).join('')}</ul>`:
+  ${YT.length?`<ul class="mlist">${YT.map((x,i)=>`<li class="${ytNow&&ytNow.id===x.id?'on':''}"><a class="mrow" href="${ytMusic(x)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none"><span class="mic ytic">${ytThumb(x)?`<img src="${ytThumb(x)}" alt="">`:'▶︎'}</span><span class="mt"><b>${esc(x.name)}</b><small>${x.t==='list'?'قائمة تشغيل':'أغنية'} · تفتح في YouTube Music</small></span></a><button class="ythere" data-yt="${i}">هنا</button><button class="mmore" data-ytmore="${i}" aria-label="خيارات">⋯</button></li>`).join('')}</ul>`:
   `<div class="empty">ما أضفت شي من يوتيوب بعد<br><small>انسخ الرابط من تطبيق يوتيوب (زر المشاركة ← نسخ الرابط) والصقه فوق.</small></div>`}
-  <p class="info">يشتغل من مشغّل يوتيوب الرسمي، ويحتاج إنترنت. يوتيوب غالبًا يوقف الصوت إذا قفلت الشاشة أو طلعت من التطبيق، حتى مع الاشتراك، لأن التشغيل في الخلفية مسموح في تطبيقاتهم هم بس.</p>`;
+  <div class="ythow"><b>كيف تشغّلها وهي تشتغل في الخلفية:</b><ol><li>اضغط على الأغنية، تنفتح في تطبيق YouTube Music وتبدأ (اشتراكك يخليها تكمل في الخلفية).</li><li>ارجع لتطبيق التمارين، والصوت يكمل وأنت تسجّل أوزانك.</li><li>تتحكم فيها من شاشة القفل أو مركز التحكم.</li></ol><small>زر «هنا» يشغّلها داخل التطبيق، بس يوقف لو قفلت الشاشة.</small></div>`;
 }
 
 /* ---------- الواجهة ---------- */
@@ -163,7 +164,7 @@ document.addEventListener('click',async e=>{
     if(e.target.closest('#madd')){picker.click();return}
     if(e.target.closest('#ytgo')){const inp=$('#yturl'),x=parseYT(inp.value);if(!x){window.toast&&toast('الرابط مو رابط يوتيوب');return}
       if(YT.some(y=>y.id===x.id)){window.toast&&toast('موجود في القائمة');return}
-      x.name=x.t==='list'?'قائمة تشغيل '+(YT.filter(y=>y.t==='list').length+1):'مقطع '+(YT.filter(y=>y.t==='video').length+1);YT.push(x);lss('gym.yt',YT);render();window.toast&&toast('تمت الإضافة — تقدر تغيّر الاسم من ⋯');return}
+      x.name=x.t==='list'?'قائمة تشغيل '+(YT.filter(y=>y.t==='list').length+1):'أغنية '+(YT.filter(y=>y.t==='video').length+1);YT.push(x);lss('gym.yt',YT);render();window.toast&&toast('تمت الإضافة — تقدر تغيّر الاسم من ⋯');return}
     if(e.target.closest('#ytclose')){ytNow=null;render();return}
     const yb=e.target.closest('[data-yt]');if(yb){if(!au.paused)au.pause();ytNow=YT[+yb.dataset.yt];render();scrollTo({top:0,behavior:'smooth'});return}
     const ym=e.target.closest('[data-ytmore]');if(ym){ytMore(+ym.dataset.ytmore);return}
@@ -219,6 +220,7 @@ function ytMore(i){
     if(ytNow&&ytNow.id===x.id)ytNow=null;YT.splice(i,1);lss('gym.yt',YT);close();render()};
 }
 au.addEventListener('play',()=>{if(ytNow){ytNow=null;if(tab==='yt')render()}});
-window.AUDIO={render,refresh};
+try{if(navigator.audioSession)navigator.audioSession.type='ambient'}catch(_){}
+window.AUDIO={render,refresh,playing:()=>!au.paused};
 refresh();
 })();

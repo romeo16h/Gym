@@ -240,8 +240,8 @@ $('#v-work').addEventListener('click',e=>{
 let tEnd=0,tInt=null;
 const restSec=()=>ls.get(K.rest,90);
 let actx=null;
-function beep(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();[0,.25,.5].forEach(d=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=880;g.gain.setValueAtTime(.25,actx.currentTime+d);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+d+.2);o.connect(g).connect(actx.destination);o.start(actx.currentTime+d);o.stop(actx.currentTime+d+.22)})}catch(_){}}
-function startTimer(){if(!restSec())return;try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume()}catch(_){}
+function beep(){try{if(navigator.audioSession&&!(window.AUDIO&&AUDIO.playing()))navigator.audioSession.type='ambient'}catch(_){}try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();[0,.25,.5].forEach(d=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=880;g.gain.setValueAtTime(.25,actx.currentTime+d);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+d+.2);o.connect(g).connect(actx.destination);o.start(actx.currentTime+d);o.stop(actx.currentTime+d+.22)})}catch(_){}}
+function startTimer(){if(!restSec())return;try{if(navigator.audioSession&&!(window.AUDIO&&AUDIO.playing()))navigator.audioSession.type='ambient'}catch(_){}try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume()}catch(_){}
   tEnd=Date.now()+restSec()*1000;$('#timer').className='timer on';$('#tl').textContent='راحة';clearInterval(tInt);tInt=setInterval(tick,250);tick()}
 function tick(){const left=Math.max(0,Math.ceil((tEnd-Date.now())/1000));$('#tt').textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
   if(left<=0){clearInterval(tInt);$('#timer').className='timer on end';$('#tl').textContent='يلا المجموعة الجاية 💪';beep();buzz([200,100,200,100,300]);setTimeout(()=>{if(Date.now()>=tEnd)$('#timer').className='timer'},6000)}}
@@ -329,7 +329,7 @@ function renderSet(){
   <input type="file" id="file" accept="application/json,.json" hidden>
   <p class="info">الأوزان محفوظة على جهازك. ننصحك تسوي تصدير كل فترة وتحفظ الملف في الملفات أو iCloud، عشان لو غيّرت الجوال أو مسحت بيانات المتصفح ترجعها بالاستيراد.</p>
   ${standalone?'':`<div class="sec">ثبّت التطبيق</div><div class="set"><div class="it"><div class="l"><div class="ic" style="background:#2a1a10">📲</div><div>أضفه للشاشة الرئيسية<small>آيفون: من Safari اضغط زر المشاركة ⬆️ ثم «إضافة إلى الشاشة الرئيسية». أندرويد: من قائمة Chrome ⋮ ثم «تثبيت التطبيق».</small></div></div></div></div>`}
-  <p class="info" style="text-align:center;margin-top:18px">Workout Plan · v2.5</p>`;
+  <p class="info" style="text-align:center;margin-top:18px">Workout Plan · v2.6</p>`;
 }
 $('#v-set').addEventListener('click',async e=>{
   const rb=e.target.closest('#rest button');if(rb){ls.set(K.rest,+rb.dataset.v);renderSet();return}
