@@ -104,14 +104,14 @@ function ytSrc(x){
   const p='playsinline=1&autoplay=1&rel=0&modestbranding=1';
   return x.t==='list'?`https://www.youtube.com/embed/videoseries?list=${x.id}&${p}`:`https://www.youtube.com/embed/${x.id}?${p}${x.list?'&list='+x.list:''}`;
 }
-const ytMusic=x=>x.t==='list'?`https://music.youtube.com/playlist?list=${x.id}`:`https://music.youtube.com/watch?v=${x.id}${x.list?'&list='+x.list:''}`;
+const ytMusic=x=>x.t==='list'?`https://www.youtube.com/playlist?list=${x.id}`:`https://www.youtube.com/watch?v=${x.id}${x.list?'&list='+x.list:''}`;
 const ytThumb=x=>x.t==='video'?`https://i.ytimg.com/vi/${x.id}/mqdefault.jpg`:'';
 function renderYT(){
   return `<div class="ytadd"><input id="yturl" type="url" inputmode="url" placeholder="الصق رابط أغنية أو قائمة تشغيل من يوتيوب" dir="ltr"><button id="ytgo">إضافة</button></div>
   ${ytNow?`<div class="ytbox"><iframe src="${ytSrc(ytNow)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe><button class="ytx" id="ytclose">✕ إيقاف</button></div>`:''}
-  ${YT.length?`<ul class="mlist">${YT.map((x,i)=>`<li class="${ytNow&&ytNow.id===x.id?'on':''}"><a class="mrow" href="${ytMusic(x)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none"><span class="mic ytic">${ytThumb(x)?`<img src="${ytThumb(x)}" alt="">`:'▶︎'}</span><span class="mt"><b>${esc(x.name)}</b><small>${x.t==='list'?'قائمة تشغيل':'أغنية'} · تفتح في YouTube Music</small></span></a><button class="ythere" data-yt="${i}">هنا</button><button class="mmore" data-ytmore="${i}" aria-label="خيارات">⋯</button></li>`).join('')}</ul>`:
+  ${YT.length?`<ul class="mlist">${YT.map((x,i)=>`<li class="${ytNow&&ytNow.id===x.id?'on':''}"><a class="mrow" href="${ytMusic(x)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none"><span class="mic ytic">${ytThumb(x)?`<img src="${ytThumb(x)}" alt="">`:'▶︎'}</span><span class="mt"><b>${esc(x.name)}</b><small>${x.t==='list'?'قائمة تشغيل':'أغنية'} · تفتح في يوتيوب</small></span></a><button class="ythere" data-yt="${i}">هنا</button><button class="mmore" data-ytmore="${i}" aria-label="خيارات">⋯</button></li>`).join('')}</ul>`:
   `<div class="empty">ما أضفت شي من يوتيوب بعد<br><small>انسخ الرابط من تطبيق يوتيوب (زر المشاركة ← نسخ الرابط) والصقه فوق.</small></div>`}
-  <div class="ythow"><b>كيف تشغّلها وهي تشتغل في الخلفية:</b><ol><li>اضغط على الأغنية، تنفتح في تطبيق YouTube Music وتبدأ (اشتراكك يخليها تكمل في الخلفية).</li><li>ارجع لتطبيق التمارين، والصوت يكمل وأنت تسجّل أوزانك.</li><li>تتحكم فيها من شاشة القفل أو مركز التحكم.</li></ol><small>زر «هنا» يشغّلها داخل التطبيق، بس يوقف لو قفلت الشاشة.</small></div>`;
+  <div class="ythow"><b>كيف تشغّلها وهي تشتغل في الخلفية:</b><ol><li>اضغط على الأغنية، تنفتح في تطبيق يوتيوب وتبدأ (اشتراكك يخليها تكمل في الخلفية).</li><li>ارجع لتطبيق التمارين، والصوت يكمل وأنت تسجّل أوزانك.</li><li>تتحكم فيها من شاشة القفل أو مركز التحكم.</li></ol><small>زر «هنا» يشغّلها داخل التطبيق، بس يوقف لو قفلت الشاشة.</small></div>`;
 }
 
 /* ---------- الواجهة ---------- */
