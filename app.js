@@ -336,6 +336,43 @@ function spark(s){
 function delta(s){const E=entries(s);if(E.length<2)return '<span class="delta fl">—</span>';
   const f=E[0].w,b=best(s).w,p=f>0?Math.round((b-f)/f*100):0;return `<span class="delta ${p>0?'up':p<0?'dn':'fl'}">${p>0?'+':''}${p}%</span>`}
 
+
+/* ================= جاهزية العضلات + الأرقام القياسية ================= */
+const GROUPS=[
+ {n:'الصدر',m:['chest'],h:72},
+ {n:'الظهر',m:['lats','midback','traps','lowback'],h:72},
+ {n:'الأكتاف',m:['fdelt','sdelt','rdelt'],h:48},
+ {n:'الذراعين',m:['biceps','triceps','forearms'],h:48},
+ {n:'الأرجل',m:['quads','hamstrings','glutes','adductors','abductors','calves'],h:72},
+];
+function readiness(){
+  const now=Date.now(),H=3600e3;
+  return GROUPS.map(g=>{
+    let need=0; // أقرب وقت تكون فيه جاهزة
+    for(const s in LOG){const M=MUS[s];if(!M)continue;
+      const prim=M.p.some(m=>g.m.includes(m)),sec=M.s.some(m=>g.m.includes(m));if(!prim&&!sec)continue;
+      const L=entries(s);if(!L.length)continue;const t=L[L.length-1].ts;
+      need=Math.max(need,t+(prim?g.h:24)*H);
+    }
+    const left=Math.max(0,(need-now)/H),r=need?Math.min(1,1-left/g.h):1;
+    return {n:g.n,m:g.m,left,r};
+  });
+}
+function readyHTML(){
+  const R=readiness();
+  const col=x=>x.left<=0?'var(--good)':x.r>=.6?'#f5c542':'var(--bad)';
+  const dayScore=D=>{const ms=new Set(D.ex.flatMap(s=>(MUS[s]||{p:[]}).p));const gs=R.filter(g=>g.m.some(m=>ms.has(m)));return gs.length?gs.reduce((t,g)=>t+g.r,0)/gs.length:1};
+  let bi=sug,bs=-1;DAYS.forEach((D,i)=>{const sc=dayScore(D)+(i===sug?.05:0);if(sc>bs){bs=sc;bi=i}});
+  return `<div class="sec">جاهزية العضلات</div><div class="rdy">${R.map(x=>`<div class="rrow"><div class="rh"><span>${x.n}</span><span style="color:${col(x)}">${x.left<=0?'جاهزة':`باقي <span class="en">${Math.ceil(x.left)}h</span>`}</span></div><div class="rbar"><i style="width:${Math.round(x.r*100)}%;background:${col(x)}"></i></div></div>`).join('')}
+   <div class="rsug">اقتراح اليوم: <b>${DAYS[bi].d} · <span class="en">${DAYS[bi].k}</span></b></div></div>`;
+}
+function prHTML(){
+  const seen=new Set(),list=[];DAYS.forEach(D=>D.ex.forEach(s=>{if(!seen.has(s)&&entries(s).length){seen.add(s);list.push(s)}}));
+  if(!list.length)return '';
+  return `<div class="sec">أرقامك القياسية</div><div class="prg">${list.map(s=>{const E=entries(s),B=best(s),f=E[0].w,p=f>0?Math.round((B.w-f)/f*100):0;
+    return `<button class="prc" data-s="${s}"><span class="pn">${EX[s].n}</span><b class="en">${fmt(B.w)}<small> kg</small></b><span class="pd">${p>0?`<span class="en up">+${p}%</span> · `:''}${dstr(B.ts)}</span></button>`}).join('')}</div>`;
+}
+
 function renderProg(){
   const ts=allTs(),days=new Set(ts.map(dayKey));
   const prs=Object.keys(LOG).reduce((n,s)=>{let m=0,c=0;entries(s).forEach((x,i)=>{if(i&&x.w>m)c++;m=Math.max(m,x.w)});return n+c},0);
@@ -346,10 +383,12 @@ function renderProg(){
   const rows=list.map(s=>{const B=best(s);return `<button class="prow" data-s="${s}"><div class="thumb" style="width:46px;height:54px;border-radius:12px"><img src="${imgSrc(s)}" alt="" loading="lazy"></div>
     <div class="exi"><div class="nm">${EX[s].n}</div><div class="mc" style="direction:rtl;font-family:inherit">${B?`أفضل: <span class="en">${fmt(B.w)} kg × ${B.r}</span>`:'ما فيه تسجيل'}</div></div>${spark(s)}${delta(s)}</button>`}).join('');
   $('#v-prog').innerHTML=`<div class="stats"><div class="stat"><b class="en">${days.size}</b><small>يوم تمرين</small></div><div class="stat"><b class="en">${ts.length}</b><small>مجموعة</small></div><div class="stat"><b class="en" style="color:var(--acc)">${prs}</b><small>رقم قياسي</small></div></div>
+   ${readyHTML()}
+   ${prHTML()}
    <div class="sec">آخر ٥ أسابيع</div><div class="cal">${cal}</div><div class="calh"><span>أقدم</span><span>اليوم</span></div>
    <div class="sec">التمارين</div>${rows}`;
 }
-$('#v-prog').addEventListener('click',e=>{const b=e.target.closest('.prow');if(b)openDetail(b.dataset.s)});
+$('#v-prog').addEventListener('click',e=>{const b=e.target.closest('.prow,.prc');if(b)openDetail(b.dataset.s)});
 
 function bigChart(s){
   const E=entries(s);if(!E.length)return '';
@@ -408,7 +447,7 @@ function renderSet(){
   <input type="file" id="file" accept="application/json,.json" hidden>
   <p class="info">الأوزان محفوظة على جهازك. ننصحك تسوي تصدير كل فترة وتحفظ الملف في الملفات أو iCloud، عشان لو غيّرت الجوال أو مسحت بيانات المتصفح ترجعها بالاستيراد.</p>
   ${standalone?'':`<div class="sec">ثبّت التطبيق</div><div class="set"><div class="it"><div class="l"><div class="ic" style="background:#2a1a10">📲</div><div>أضفه للشاشة الرئيسية<small>آيفون: من Safari اضغط زر المشاركة ⬆️ ثم «إضافة إلى الشاشة الرئيسية». أندرويد: من قائمة Chrome ⋮ ثم «تثبيت التطبيق».</small></div></div></div></div>`}
-  <p class="info" style="text-align:center;margin-top:18px">Workout Plan · v2.8</p>`;
+  <p class="info" style="text-align:center;margin-top:18px">Workout Plan · v2.9</p>`;
 }
 $('#v-set').addEventListener('click',async e=>{
   const rb=e.target.closest('#rest button');if(rb){ls.set('gym.restOn',rb.dataset.v==='1');renderSet();renderWork();return}
