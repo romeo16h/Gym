@@ -54,6 +54,11 @@ if(!ls.get(K.seeded,false)&&window.SEED_LOG){
 const saveLog=()=>ls.set(K.log,LOG);
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(_){}
 
+/* ================= المظهر ================= */
+const theme=()=>ls.get('gym.theme','dark');
+const mqDark=matchMedia('(prefers-color-scheme: dark)');
+function applyTheme(){const t=theme(),light=t==='light'||(t==='auto'&&!mqDark.matches);document.documentElement.dataset.theme=light?'light':'dark';const m=document.querySelector('meta[name=theme-color]');if(m)m.content=light?'#f3f4f6':'#0f1318'}
+applyTheme();try{mqDark.addEventListener('change',applyTheme)}catch(_){}
 /* ================= أدوات ================= */
 const $=s=>document.querySelector(s);
 const fmt=n=>(Math.round(n*10)/10).toString();
@@ -200,6 +205,7 @@ function exCard(s,k){
          <div class="stp"><label>التكرارات</label><div class="ctl"><button data-a="r-">−</button><input class="r" type="number" inputmode="numeric" step="1" min="0" value="${r}" placeholder="0"><button data-a="r+">+</button></div></div>
        </div>
        <button class="save" data-a="save">حفظ المجموعة</button>
+       <div class="qrow">${L?`<button class="again" data-a="again">↻ نفس المرة الماضية <span class="en">${fmt(L.w)}×${L.r}</span></button>`:''}${restOn()?`<button class="restc" data-a="rest" title="مدة الراحة">⏱ <span class="en">${mmss(restFor(s))}</span></button>`:''}</div>
        ${done?`<div class="today">${T.map(x=>`<span class="chip"><b>${fmt(x.w)}×${x.r}</b></span>`).join('')}</div>`:''}
      </div>
    </div></article>`;
@@ -225,24 +231,33 @@ $('#v-work').addEventListener('click',e=>{
   if(a==='save'){
     const w=parseFloat(wi.value),r=parseInt(ri.value);
     if(!(w>0)||!(r>0)){toast('اكتب الوزن وعدد التكرارات');return}
+    saveSet(s,w,r);return;
+  }
+  if(a==='again'){const L=last(s);if(L)saveSet(s,L.w,L.r);return}
+  if(a==='rest'){const o=ls.get('gym.restEx',{}),c=restFor(s),i=REST_OPTS.indexOf(c);o[s]=REST_OPTS[(i+1)%REST_OPTS.length];ls.set('gym.restEx',o);renderWork();buzz(8);return}
+});
+
+function saveSet(s,w,r){
     const B=best(s),isPR=B&&(w>B.w);
     const ent={w,r,ts:Date.now()};
     LOG[s]=[...(LOG[s]||[]),ent];
     if(!saveLog()){LOG[s].pop();toast('ما قدرت أحفظ، جرّب مرة ثانية');return}
     ls.set(K.lastDay,{i:cur,ts:ent.ts});ls.set('gym.dayDate',TODAY());ls.set(K.day,cur);
     buzz(isPR?[30,60,30,60,80]:25);
-    toast(isPR?`🔥 رقم قياسي جديد! ${fmt(w)} kg`:'✓ تم الحفظ',isPR);
-    openSet.add(s);renderHeader();renderWork();startTimer();
-  }
-});
-
+    toast(isPR?`🔥 رقم قياسي جديد! ${fmt(w)} kg`:`✓ تم الحفظ ${fmt(w)}×${r}`,isPR);
+    openSet.add(s);renderHeader();renderWork();startTimer(s);
+}
 /* ================= مؤقت الراحة ================= */
 let tEnd=0,tInt=null;
-const restSec=()=>ls.get(K.rest,90);
+const REST_DEF={'deadlift':180,'hack-squat':150,'bench-press':150,'incline-bench-press':150,'dips':120,'shoulder-press':120,'close-grip-pulldown':120,'wide-grip-pulldown':120,'wide-grip-row':120,'close-grip-row':120,'chest-fly':90,'leg-extension':75,'leg-curl':75,'preacher-curl':75,'lateral-raise':60,'rear-delts':60,'triceps-pushdown':60,'hammer-curl':60,'calves':60,'hip-adduction':60,'hip-abduction':60};
+const REST_OPTS=[45,60,75,90,120,150,180,240];
+const restOn=()=>ls.get('gym.restOn',ls.get(K.rest,90)!==0);
+const restFor=s=>{const o=ls.get('gym.restEx',{});return o[s]||REST_DEF[s]||90};
+const mmss=t=>Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
 let actx=null;
 function beep(){try{if(navigator.audioSession&&!(window.AUDIO&&AUDIO.playing()))navigator.audioSession.type='ambient'}catch(_){}try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();[0,.25,.5].forEach(d=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=880;g.gain.setValueAtTime(.25,actx.currentTime+d);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+d+.2);o.connect(g).connect(actx.destination);o.start(actx.currentTime+d);o.stop(actx.currentTime+d+.22)})}catch(_){}}
-function startTimer(){if(!restSec())return;try{if(navigator.audioSession&&!(window.AUDIO&&AUDIO.playing()))navigator.audioSession.type='ambient'}catch(_){}try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume()}catch(_){}
-  tEnd=Date.now()+restSec()*1000;$('#timer').className='timer on';$('#tl').textContent='راحة';clearInterval(tInt);tInt=setInterval(tick,250);tick()}
+function startTimer(s){if(!restOn())return;try{if(navigator.audioSession&&!(window.AUDIO&&AUDIO.playing()))navigator.audioSession.type='ambient'}catch(_){}try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume()}catch(_){}
+  tEnd=Date.now()+restFor(s)*1000;$('#timer').className='timer on';$('#tl').textContent='راحة';clearInterval(tInt);tInt=setInterval(tick,250);tick()}
 function tick(){const left=Math.max(0,Math.ceil((tEnd-Date.now())/1000));$('#tt').textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
   if(left<=0){clearInterval(tInt);$('#timer').className='timer on end';$('#tl').textContent='يلا المجموعة الجاية 💪';beep();buzz([200,100,200,100,300]);setTimeout(()=>{if(Date.now()>=tEnd)$('#timer').className='timer'},6000)}}
 $('#tplus').onclick=()=>{tEnd=Math.max(tEnd,Date.now())+15000;$('#timer').className='timer on';clearInterval(tInt);tInt=setInterval(tick,250);tick()};
@@ -284,7 +299,7 @@ function bigChart(s){
   let g='';for(let k=0;k<=3;k++){const v=mn+(mx-mn)*k/3,y=Y(v);g+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="#2a323e"/><text x="${pl-6}" y="${y+4}" text-anchor="end" fill="#8b96a5" font-size="10" font-family="Inter">${Math.round(v)}</text>`}
   const d=E.map((x,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(x.w).toFixed(1)).join(' ');
   const area=d+` L${X(E.length-1)} ${H-pb} L${X(0)} ${H-pb} Z`;
-  const dots=E.map((x,i)=>`<circle cx="${X(i)}" cy="${Y(x.w)}" r="3.5" fill="#1b212a" stroke="#ff7a3d" stroke-width="2"/>`).join('');
+  const dots=E.map((x,i)=>`<circle cx="${X(i)}" cy="${Y(x.w)}" r="3.5" style="fill:var(--card)" stroke="#ff7a3d" stroke-width="2"/>`).join('');
   const lab=[0,E.length-1].filter((v,i,a)=>a.indexOf(v)===i).map(i=>`<text x="${X(i)}" y="${H-8}" text-anchor="${i===0?'start':'end'}" fill="#8b96a5" font-size="10">${dstr(E[i].ts)}</text>`).join('');
   return `<svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="direction:ltr"><defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a3d" stop-opacity=".35"/><stop offset="1" stop-color="#ff7a3d" stop-opacity="0"/></linearGradient></defs>${g}<path d="${area}" fill="url(#ga)"/><path d="${d}" fill="none" stroke="#ff7a3d" stroke-width="2.5" stroke-linejoin="round"/>${dots}${lab}</svg>`;
 }
@@ -311,7 +326,7 @@ $('#sheet').addEventListener('click',e=>{if(e.target.closest('[data-go]')){close
 
 /* ================= الإعدادات ================= */
 function renderSet(){
-  const n=allTs().length,r=restSec();
+  const n=allTs().length;
   const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
   $('#v-set').innerHTML=`
   <div class="sec">وزن جسمك</div>
@@ -319,8 +334,12 @@ function renderSet(){
    <input id="bw" type="number" inputmode="decimal" min="30" max="250" step="0.5" value="${BW()||''}" placeholder="—" class="bwin"></div></div>
   <p class="info">المستويات مبنية على معايير strengthlevel.com للرجال، ونحسب أقصى وزن تقدر ترفعه مرة وحدة من أفضل مجموعة لك. أوزان الأجهزة تختلف من شركة لشركة، فاعتبر المستوى تقريبي.</p>
   <div class="sec">مؤقت الراحة</div>
-  <div class="set"><div class="it col"><div class="l"><div class="ic" style="background:#2a1a10">⏱️</div><div>مدة الراحة<small>يشتغل تلقائياً بعد كل حفظ</small></div></div>
-   <div class="seg" id="rest">${[0,60,90,120,180].map(v=>`<button data-v="${v}" class="${v===r?'on':''}">${v?(v>=60?(v/60)+'m':v+'s'):'Off'}</button>`).join('').replace('1.5m','1:30')}</div></div></div>
+  <div class="set"><div class="it"><div class="l"><div class="ic" style="background:#2a1a10">⏱️</div><div>مؤقت الراحة<small>يشتغل بعد كل مجموعة، ومدته حسب التمرين</small></div></div>
+   <div class="seg" id="rest"><button data-v="0" class="${restOn()?'':'on'}">إيقاف</button><button data-v="1" class="${restOn()?'on':''}">تشغيل</button></div></div></div>
+  <p class="info">التمارين الكبيرة مثل الديدلفت والهاك سكوات راحتها أطول، والصغيرة أقصر. تقدر تغيّر مدة أي تمرين من زر ⏱ تحت زر الحفظ.</p>
+  <div class="sec">المظهر</div>
+  <div class="set"><div class="it"><div class="l"><div class="ic" style="background:#1a2638">🌓</div><div>الوضع</div></div>
+   <div class="seg" id="theme">${[['dark','داكن'],['light','فاتح'],['auto','تلقائي']].map(([v,n])=>`<button data-v="${v}" class="${theme()===v?'on':''}">${n}</button>`).join('')}</div></div></div>
   <div class="sec">النسخ الاحتياطي</div>
   <div class="set">
    <button class="it" id="exp"><div class="l"><div class="ic" style="background:#173829">⬇️</div><div>تصدير نسخة احتياطية<small>ملف فيه كل أوزانك (${n} تسجيل)</small></div></div></button>
@@ -329,10 +348,11 @@ function renderSet(){
   <input type="file" id="file" accept="application/json,.json" hidden>
   <p class="info">الأوزان محفوظة على جهازك. ننصحك تسوي تصدير كل فترة وتحفظ الملف في الملفات أو iCloud، عشان لو غيّرت الجوال أو مسحت بيانات المتصفح ترجعها بالاستيراد.</p>
   ${standalone?'':`<div class="sec">ثبّت التطبيق</div><div class="set"><div class="it"><div class="l"><div class="ic" style="background:#2a1a10">📲</div><div>أضفه للشاشة الرئيسية<small>آيفون: من Safari اضغط زر المشاركة ⬆️ ثم «إضافة إلى الشاشة الرئيسية». أندرويد: من قائمة Chrome ⋮ ثم «تثبيت التطبيق».</small></div></div></div></div>`}
-  <p class="info" style="text-align:center;margin-top:18px">Workout Plan · v2.6</p>`;
+  <p class="info" style="text-align:center;margin-top:18px">Workout Plan · v2.7</p>`;
 }
 $('#v-set').addEventListener('click',async e=>{
-  const rb=e.target.closest('#rest button');if(rb){ls.set(K.rest,+rb.dataset.v);renderSet();return}
+  const rb=e.target.closest('#rest button');if(rb){ls.set('gym.restOn',rb.dataset.v==='1');renderSet();renderWork();return}
+  const tb=e.target.closest('#theme button');if(tb){ls.set('gym.theme',tb.dataset.v);applyTheme();renderSet();return}
   if(e.target.closest('#exp')){
     const data=JSON.stringify({app:'workout-plan',version:2,exported:new Date().toISOString(),log:LOG},null,1);
     const name='workout-backup-'+new Date().toISOString().slice(0,10)+'.json';
