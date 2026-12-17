@@ -130,6 +130,50 @@ main{padding:14px 16px calc(100px + var(--safe-b));max-width:760px;margin:auto}
 .gif.own img{aspect-ratio:auto;max-height:70vh;object-fit:contain;background:#fff}
 .imgact{display:flex;gap:8px;margin-top:8px}
 .imgact button{flex:1;padding:10px;border-radius:12px;background:var(--card2);font-size:13.5px;font-weight:600;color:var(--ink)}
+/* music */
+.mtabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:4px}
+.mtabs button{padding:11px;border-radius:12px;font-weight:700;color:var(--mute)}
+.mtabs button.on{background:var(--acc);color:#1a0d05}
+.mtabs .en{font-size:12px;opacity:.7}
+.madd{width:100%;margin-top:12px;padding:14px;border-radius:16px;border:1.5px dashed #4a3424;color:var(--acc2);font-weight:700;background:#1f1712}
+.mopts{display:flex;gap:8px;margin-top:12px}
+.mopts button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:10px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:13.5px;font-weight:600;color:var(--mute)}
+.mopts button svg{width:17px;height:17px}
+.mopts button.on{color:var(--acc);border-color:#5a3a24}
+.mlist{list-style:none;margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.mlist li{display:flex;align-items:center;border-bottom:1px solid var(--line)}
+.mlist li:last-child{border-bottom:0}
+.mlist li.on{background:#231a14}
+.mrow{flex:1;display:flex;align-items:center;gap:12px;padding:12px 14px;text-align:inherit;min-width:0}
+.mic{width:40px;height:40px;border-radius:12px;background:var(--card2);display:grid;place-items:center;flex:none;font-size:18px}
+li.on .mic{background:var(--acc)}
+.mt{flex:1;min-width:0}
+.mt b{display:block;font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+li.on .mt b{color:var(--acc2)}
+.mt small{color:var(--mute);font-size:12px}
+.mpr{display:block;height:3px;border-radius:2px;background:var(--line);margin-top:6px;overflow:hidden}
+.mpr i{display:block;height:100%;background:var(--acc)}
+.mmore{width:44px;height:44px;color:var(--mute);font-size:22px;flex:none}
+.eq{display:flex;gap:2px;align-items:flex-end;height:16px}
+.eq b{width:3px;background:#1a0d05;border-radius:1px;animation:eq .9s ease-in-out infinite}
+.eq b:nth-child(2){animation-delay:.2s}.eq b:nth-child(3){animation-delay:.4s}
+@keyframes eq{0%,100%{height:4px}50%{height:16px}}
+.mren{width:100%;border:1.5px solid var(--line);border-radius:12px;background:var(--bg2);padding:11px;font-size:16px;color:var(--ink)}
+.set .it.sure{background:#3a1a1a}
+.mini{position:fixed;left:8px;right:8px;bottom:calc(68px + var(--safe-b));z-index:29;background:#231a14;border:1px solid #4a3424;border-radius:18px;padding:4px 12px 8px;box-shadow:0 8px 24px rgba(0,0,0,.4);max-width:744px;margin:auto;display:none}
+body.hasmini .mini{display:block}
+body.hasmini main{padding-bottom:calc(170px + var(--safe-b))}
+body.hasmini .timer{bottom:calc(150px + var(--safe-b))}
+.mbar input{width:100%;height:18px;accent-color:var(--acc);margin:0}
+.mrow2{display:flex;align-items:center;gap:10px}
+.mname{flex:1;min-width:0}
+.mname b{display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mname small{color:var(--mute);font:600 11.5px Inter,sans-serif;text-align:right;display:block}
+.mctl{display:flex;align-items:center;gap:4px;flex:none}
+.mctl button{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--ink)}
+.mctl button svg{width:22px;height:22px}
+.mctl button.big{width:46px;height:46px;background:var(--acc);color:#1a0d05}
+.mctl button.txt{font:700 12.5px Inter,sans-serif;background:var(--card2);width:42px}
 /* progress */
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 10px;text-align:center}
@@ -209,9 +253,11 @@ nav button.on{color:var(--acc)}
 <main>
   <section class="view on" id="v-work"></section>
   <section class="view" id="v-prog"></section>
+  <section class="view" id="v-music"></section>
   <section class="view" id="v-set"></section>
 </main>
 
+<div class="mini" id="mini"></div>
 <div class="timer" id="timer">
   <div><div class="t" id="tt">1:30</div></div>
   <div class="lbl" id="tl">راحة</div>
@@ -225,11 +271,13 @@ nav button.on{color:var(--acc)}
 <nav id="nav">
   <button data-v="work" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6.5 6.5v11M17.5 6.5v11M3 9.5v5M21 9.5v5M6.5 12h11"/></svg>التمرين</button>
   <button data-v="prog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18M5 16l4-5 4 3 6-8"/></svg>التقدّم</button>
+  <button data-v="music"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>الصوتيات</button>
   <button data-v="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>الإعدادات</button>
 </nav>
 
 <script src="seed.js"></script>
 <script src="levels.js"></script>
 <script src="app.js"></script>
+<script src="audio.js"></script>
 </body>
 </html>

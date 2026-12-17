@@ -329,7 +329,7 @@ function renderSet(){
   <input type="file" id="file" accept="application/json,.json" hidden>
   <p class="info">الأوزان محفوظة على جهازك. ننصحك تسوي تصدير كل فترة وتحفظ الملف في الملفات أو iCloud، عشان لو غيّرت الجوال أو مسحت بيانات المتصفح ترجعها بالاستيراد.</p>
   ${standalone?'':`<div class="sec">ثبّت التطبيق</div><div class="set"><div class="it"><div class="l"><div class="ic" style="background:#2a1a10">📲</div><div>أضفه للشاشة الرئيسية<small>آيفون: من Safari اضغط زر المشاركة ⬆️ ثم «إضافة إلى الشاشة الرئيسية». أندرويد: من قائمة Chrome ⋮ ثم «تثبيت التطبيق».</small></div></div></div></div>`}
-  <p class="info" style="text-align:center;margin-top:18px">Workout Plan · v2.3</p>`;
+  <p class="info" style="text-align:center;margin-top:18px">Workout Plan · v2.4</p>`;
 }
 $('#v-set').addEventListener('click',async e=>{
   const rb=e.target.closest('#rest button');if(rb){ls.set(K.rest,+rb.dataset.v);renderSet();return}
@@ -348,11 +348,11 @@ $('#v-set').addEventListener('change',async e=>{if(e.target.id==='bw'){const v=p
 
 /* ================= التنقل ================= */
 let view='work';
-const TITLES={work:'التمرين',prog:'التقدّم',set:'الإعدادات'};
+const TITLES={work:'التمرين',prog:'التقدّم',music:'الصوتيات',set:'الإعدادات'};
 function go(v){view=v;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
   document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
   $('#days').style.display=v==='work'?'':'none';$('#title').textContent=TITLES[v];
-  if(v==='prog')renderProg();if(v==='set')renderSet();scrollTo({top:0})}
+  if(v==='prog')renderProg();if(v==='set')renderSet();if(v==='music'&&window.AUDIO)AUDIO.render();scrollTo({top:0})}
 $('#nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.v)});
 addEventListener('scroll',()=>$('#top').classList.toggle('sc',scrollY>4),{passive:true});
 
