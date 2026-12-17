@@ -88,6 +88,31 @@ function media(){
   for(const k in h){try{navigator.mediaSession.setActionHandler(k,h[k])}catch(_){}}
 }
 
+
+/* ---------- يوتيوب (مشغّل يوتيوب الرسمي داخل التطبيق) ---------- */
+let YT=lsg('gym.yt',[]),ytNow=null;
+function parseYT(u){
+  u=(u||'').trim();let m;
+  const list=(m=u.match(/[?&]list=([\w-]{10,})/))?m[1]:null;
+  const vid=(m=u.match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/live\/)([\w-]{11})/))?m[1]:(/^[\w-]{11}$/.test(u)?u:null);
+  if(list&&!vid)return {t:'list',id:list};
+  if(vid)return {t:'video',id:vid,list};
+  if(list)return {t:'list',id:list};
+  return null;
+}
+function ytSrc(x){
+  const p='playsinline=1&autoplay=1&rel=0&modestbranding=1';
+  return x.t==='list'?`https://www.youtube.com/embed/videoseries?list=${x.id}&${p}`:`https://www.youtube.com/embed/${x.id}?${p}${x.list?'&list='+x.list:''}`;
+}
+const ytThumb=x=>x.t==='video'?`https://i.ytimg.com/vi/${x.id}/mqdefault.jpg`:'';
+function renderYT(){
+  return `<div class="ytadd"><input id="yturl" type="url" inputmode="url" placeholder="الصق رابط أغنية أو قائمة تشغيل من يوتيوب" dir="ltr"><button id="ytgo">إضافة</button></div>
+  ${ytNow?`<div class="ytbox"><iframe src="${ytSrc(ytNow)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe><button class="ytx" id="ytclose">✕ إيقاف</button></div>`:''}
+  ${YT.length?`<ul class="mlist">${YT.map((x,i)=>`<li class="${ytNow&&ytNow.id===x.id?'on':''}"><button class="mrow" data-yt="${i}"><span class="mic ytic">${ytThumb(x)?`<img src="${ytThumb(x)}" alt="">`:'▶︎'}</span><span class="mt"><b>${esc(x.name)}</b><small>${x.t==='list'?'قائمة تشغيل':'مقطع'} · يوتيوب</small></span></button><button class="mmore" data-ytmore="${i}" aria-label="خيارات">⋯</button></li>`).join('')}</ul>`:
+  `<div class="empty">ما أضفت شي من يوتيوب بعد<br><small>انسخ الرابط من تطبيق يوتيوب (زر المشاركة ← نسخ الرابط) والصقه فوق.</small></div>`}
+  <p class="info">يشتغل من مشغّل يوتيوب الرسمي، ويحتاج إنترنت. يوتيوب غالبًا يوقف الصوت إذا قفلت الشاشة أو طلعت من التطبيق، حتى مع الاشتراك، لأن التشغيل في الخلفية مسموح في تطبيقاتهم هم بس.</p>`;
+}
+
 /* ---------- الواجهة ---------- */
 const ICON={
  play:'<svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>',
@@ -100,7 +125,9 @@ const ICON={
 function render(){
   const v=$('#v-music');if(!v)return;
   const L=list(tab),playing=!au.paused;
-  v.innerHTML=`<div class="mtabs"><button data-t="song" class="${tab==='song'?'on':''}">🎵 الأغاني <span class="en">${list('song').length}</span></button><button data-t="pod" class="${tab==='pod'?'on':''}">🎙️ البودكاست <span class="en">${list('pod').length}</span></button></div>
+  const tabs=`<div class="mtabs"><button data-t="song" class="${tab==='song'?'on':''}">الأغاني</button><button data-t="pod" class="${tab==='pod'?'on':''}">البودكاست</button><button data-t="yt" class="${tab==='yt'?'on':''}">يوتيوب</button></div>`;
+  if(tab==='yt'){v.innerHTML=tabs+renderYT();renderMini();return}
+  v.innerHTML=tabs+`
    <button class="madd" id="madd">＋ أضف ${tab==='pod'?'حلقات بودكاست':'أغاني'} من الملفات</button>
    ${tab==='song'&&L.length?`<div class="mopts"><button id="mshuf" class="${shuffle?'on':''}">${ICON.shuf} عشوائي</button><button id="mrep" class="${repeat?'on':''}">${ICON.rep} تكرار</button><button id="mall">${ICON.play} شغّل الكل</button></div>`:''}
    ${L.length?`<ul class="mlist">${L.map(x=>{const on=cur&&cur.id===x.id;const pr=x.kind==='pod'&&x.dur&&x.pos>5?Math.min(100,x.pos/x.dur*100):0;
@@ -134,6 +161,12 @@ document.addEventListener('click',async e=>{
   if(v){
     const t=e.target.closest('[data-t]');if(t){tab=t.dataset.t;lss('gym.au.tab',tab);render();return}
     if(e.target.closest('#madd')){picker.click();return}
+    if(e.target.closest('#ytgo')){const inp=$('#yturl'),x=parseYT(inp.value);if(!x){window.toast&&toast('الرابط مو رابط يوتيوب');return}
+      if(YT.some(y=>y.id===x.id)){window.toast&&toast('موجود في القائمة');return}
+      x.name=x.t==='list'?'قائمة تشغيل '+(YT.filter(y=>y.t==='list').length+1):'مقطع '+(YT.filter(y=>y.t==='video').length+1);YT.push(x);lss('gym.yt',YT);render();window.toast&&toast('تمت الإضافة — تقدر تغيّر الاسم من ⋯');return}
+    if(e.target.closest('#ytclose')){ytNow=null;render();return}
+    const yb=e.target.closest('[data-yt]');if(yb){if(!au.paused)au.pause();ytNow=YT[+yb.dataset.yt];render();scrollTo({top:0,behavior:'smooth'});return}
+    const ym=e.target.closest('[data-ytmore]');if(ym){ytMore(+ym.dataset.ytmore);return}
     if(e.target.closest('#mshuf')){shuffle=!shuffle;lss('gym.au.shuffle',shuffle);if(cur)buildQueue(cur.id);render();return}
     if(e.target.closest('#mrep')){repeat=!repeat;lss('gym.au.repeat',repeat);render();return}
     if(e.target.closest('#mall')){const L=list('song');if(L.length){cur=null;const first=shuffle?L[Math.floor(Math.random()*L.length)]:L[0];play(first.id)}return}
@@ -174,6 +207,18 @@ function more(id){
     await delTrack(m.id).catch(()=>{});close();await refresh();window.toast&&toast('تم الحذف')};
 }
 
+function ytMore(i){
+  const x=YT[i];if(!x)return;const sh=$('#sheet'),bg=$('#sbg');
+  sh.innerHTML=`<div class="grab"></div><button class="x" data-close>✕</button><h2 style="padding-left:44px;font-family:inherit;direction:rtl">${esc(x.name)}</h2>
+   <div class="set" style="margin-top:16px"><div class="it" style="flex-direction:column;align-items:stretch;gap:8px"><small style="color:var(--mute)">الاسم</small><input id="ytren" class="mren" value="${esc(x.name)}"></div>
+   <a class="it" href="${x.t==='list'?'https://www.youtube.com/playlist?list='+x.id:'https://www.youtube.com/watch?v='+x.id}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none"><div class="l"><div class="ic" style="background:#2a1717">▶︎</div><div>افتحه في تطبيق يوتيوب<small>هناك يشتغل في الخلفية مع الاشتراك</small></div></div></a>
+   <button class="it" id="ytdel"><div class="l"><div class="ic" style="background:#3a1a1a">🗑️</div><div style="color:var(--bad)">احذف من القائمة</div></div></button></div>`;
+  bg.classList.add('on');sh.classList.add('on');const close=()=>{bg.classList.remove('on');sh.classList.remove('on')};
+  const r=$('#ytren');r.addEventListener('change',()=>{const n=r.value.trim();if(n){x.name=n;lss('gym.yt',YT);render()}});
+  const d=$('#ytdel');d.onclick=()=>{if(!d.classList.contains('sure')){d.classList.add('sure');d.querySelector('div div:last-child').textContent='متأكد؟ اضغط مرة ثانية';return}
+    if(ytNow&&ytNow.id===x.id)ytNow=null;YT.splice(i,1);lss('gym.yt',YT);close();render()};
+}
+au.addEventListener('play',()=>{if(ytNow){ytNow=null;if(tab==='yt')render()}});
 window.AUDIO={render,refresh};
 refresh();
 })();
