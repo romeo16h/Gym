@@ -32,7 +32,7 @@ const DAYS=[
 ];
 
 /* ================= التخزين ================= */
-const K={log:'gym.log.v2',seeded:'gym.seeded.v2',day:'gym.day',rest:'gym.rest',lastDay:'gym.lastDay'};
+const K={bw:'gym.bw',log:'gym.log.v2',seeded:'gym.seeded.v2',day:'gym.day',rest:'gym.rest',lastDay:'gym.lastDay'};
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(_){return d}},
           set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(_){return false}}};
 let LOG=ls.get(K.log,{});
@@ -140,6 +140,24 @@ function bodyMap(s){
    <div class="key"><i class="k1"></i>أساسية <i class="k2"></i>مساعدة</div></div>`;
 }
 
+
+/* ================= شريط المستوى ================= */
+const BW=()=>ls.get(K.bw,0);
+function levelChip(s){const L=levelOf(s,BW(),entries(s));return L?`<span class="chip lvc" style="color:${L.li<0?LVC[0]:LVC[L.li]}">● ${L.li<0?LV[0]:LV[L.li]}</span>`:''}
+function levelBar(s){
+  if(!STD_OF[s])return `<div class="lvl"><p class="lvn">ما فيه معيار مستوى لهذا التمرين</p></div>`;
+  if(!(BW()>0))return `<div class="lvl"><button class="lvset" data-go="set">⚖️ اكتب وزن جسمك عشان نعرف مستواك</button></div>`;
+  const L=levelOf(s,BW(),entries(s));
+  if(!L)return `<div class="lvl"><p class="lvn">سجّل أول مجموعة عشان يطلع مستواك</p></div>`;
+  const name=L.li<0?LV[0]:LV[L.li],col=L.li<0?LVC[0]:LVC[L.li];
+  const segs=[[.1,.3],[.3,.5],[.5,.7],[.7,.9],[.9,1]].map(([a,b],j)=>`<i style="left:${a*100}%;width:${(b-a)*100}%;background:${LVC[j]}"></i>`).join('');
+  const labels=LV.map((n,j)=>`<span style="${j===Math.max(0,L.li)?'color:'+LVC[j]+';font-weight:700':''}">${n}</span>`).join('');
+  return `<div class="lvl"><div class="lvh"><span>مستواك</span><b style="color:${col}">${name}</b></div>
+   <div class="lvb" dir="ltr">${segs}<em style="left:${L.pos*100}%"></em></div>
+   <div class="lvt" dir="ltr">${labels}</div>
+   <p class="lvn">أقصى وزن تقدر ترفعه مرة وحدة (تقديري): <span class="en">${Math.round(L.best)} kg</span>${L.next?` · باقي <span class="en">${Math.ceil(L.next-L.best)} kg</span> لمستوى ${LV[L.li+1]}`:' · وصلت أعلى مستوى 🔥'}</p></div>`;
+}
+
 /* ================= شاشة التمرين ================= */
 function ring(p){const C=2*Math.PI*24;return `<svg class="ring" viewBox="0 0 58 58"><circle class="bgc" cx="29" cy="29" r="24"/><circle class="fgc" cx="29" cy="29" r="24" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-p)}" transform="rotate(-90 29 29)"/><text x="29" y="34" text-anchor="middle">${Math.round(p*100)}%</text></svg>`}
 
@@ -147,15 +165,17 @@ function exCard(s,k){
   const e=EX[s],L=last(s),B=best(s),T=todayOf(s),done=T.length>0,open=openSet.has(s);
   const chips=done?`<span class="chip ok">✓ <b>${T.length}</b> ${T.length>1?'مجموعات':'مجموعة'} اليوم</span>`:
     (L?`<span class="chip">آخر <b>${fmt(L.w)}×${L.r}</b></span><span class="chip pr">أفضل <b>${fmt(B.w)}×${B.r}</b></span>`:`<span class="chip">جديد</span>`);
+  const chips2=chips+levelChip(s);
   const w=L?fmt(L.w):'',r=L?L.r:'';
   return `<article class="ex${done?' done':''}${open?' open':''}" data-s="${s}">
    <div class="exh"><div class="num">${done?'✓':k+1}</div>
      <div class="thumb"><img src="img/${s}.gif" alt="" loading="lazy"></div>
-     <div class="exi"><div class="nm">${e.n}</div><div class="mc">${e.m}</div><div class="chips">${chips}</div></div>
+     <div class="exi"><div class="nm">${e.n}</div><div class="mc">${e.m}</div><div class="chips">${chips2}</div></div>
      <svg class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
    </div>
    <div class="exb">
      <div class="gif"><img src="img/${s}.gif" alt="${e.n}" loading="lazy"></div>
+     ${levelBar(s)}
      ${bodyMap(s)}
      <a class="yt" href="${YTQ(e.y)}" target="_blank" rel="noopener"><svg width="22" height="22" viewBox="0 0 24 24"><path fill="#ff0000" d="M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12 31 31 0 0 0 1 16.8a3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1c.4-1.6.5-4.8.5-4.8s0-3.2-.5-4.8z"/><path fill="#fff" d="M9.7 15.1 15.5 12 9.7 8.9z"/></svg>شرح التمرين على يوتيوب</a>
      <div class="logbox"><h3>سجّل المجموعة · <span class="en">${esc(e.t)}</span></h3>
@@ -176,6 +196,7 @@ function renderWork(){
 }
 
 $('#v-work').addEventListener('click',e=>{
+  if(e.target.closest('[data-go]')){go('set');return}
   const card=e.target.closest('.ex');if(!card)return;const s=card.dataset.s;
   const a=e.target.closest('[data-a]')?.dataset.a;
   if(!a){ if(e.target.closest('.exh')){card.classList.toggle('open');card.classList.contains('open')?openSet.add(s):openSet.delete(s)} return}
@@ -254,13 +275,14 @@ function closeSheet(){$('#sbg').classList.remove('on');$('#sheet').classList.rem
 function renderDetail(){
   const s=detailS,E=entries(s),B=best(s);let m=0;const prSet=new Set();E.forEach((x,i)=>{if(i&&x.w>m)prSet.add(x.ts);m=Math.max(m,x.w)});
   $('#sheet').innerHTML=`<div class="grab"></div><button class="x" data-close>✕</button><h2 style="padding-left:44px">${EX[s].n}</h2><div class="sub en" style="text-align:right">${esc(EX[s].m)} · ${esc(EX[s].t)}</div>
-   ${bodyMap(s)}
    ${E.length?bigChart(s):''}
+   ${levelBar(s)}
+   ${bodyMap(s)}
    ${B?`<div class="stats" style="margin-top:6px"><div class="stat"><b class="en">${fmt(E[0].w)}</b><small>البداية</small></div><div class="stat"><b class="en" style="color:var(--acc)">${fmt(B.w)}</b><small>الأفضل</small></div><div class="stat"><b class="en">${E.length}</b><small>تسجيل</small></div></div>`:'<div class="empty">ما سجّلت هذا التمرين بعد</div>'}
    <ul class="hist">${E.slice().reverse().map(x=>`<li><em>${dstr(x.ts,{weekday:'short',day:'numeric',month:'short'})}</em><div>${prSet.has(x.ts)?'<b class="pr">🔥 PR</b> ':''}<span class="v">${fmt(x.w)} kg × ${x.r}</span><button class="del" data-ts="${x.ts}" aria-label="حذف">×</button></div></li>`).join('')}</ul>`;
 }
 $('#sbg').onclick=closeSheet;
-$('#sheet').addEventListener('click',e=>{if(e.target.closest('[data-close]')){closeSheet();return}const d=e.target.closest('.del');if(!d)return;const ts=+d.dataset.ts,x=(LOG[detailS]||[]).find(v=>v.ts===ts);if(!x)return;
+$('#sheet').addEventListener('click',e=>{if(e.target.closest('[data-go]')){closeSheet();go('set');return}if(e.target.closest('[data-close]')){closeSheet();return}const d=e.target.closest('.del');if(!d)return;const ts=+d.dataset.ts,x=(LOG[detailS]||[]).find(v=>v.ts===ts);if(!x)return;
   if(!confirm(`تحذف التسجيل ${fmt(x.w)} kg × ${x.r}؟`))return;
   const prev=LOG[detailS];LOG[detailS]=prev.filter(v=>v.ts!==ts);if(!saveLog()){LOG[detailS]=prev;toast('ما قدرت أحذف');return}
   renderDetail();renderProg();renderWork();renderHeader();toast('تم الحذف')});
@@ -273,6 +295,10 @@ function renderSet(){
   const n=allTs().length,r=restSec();
   const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
   $('#v-set').innerHTML=`
+  <div class="sec">وزن جسمك</div>
+  <div class="set"><div class="it"><div class="l"><div class="ic" style="background:#1a2638">⚖️</div><div>وزنك بالكيلو<small>نستخدمه عشان نحسب مستواك في كل تمرين</small></div></div>
+   <input id="bw" type="number" inputmode="decimal" min="30" max="250" step="0.5" value="${BW()||''}" placeholder="—" class="bwin"></div></div>
+  <p class="info">المستويات مبنية على معايير strengthlevel.com للرجال، ونحسب أقصى وزن تقدر ترفعه مرة وحدة من أفضل مجموعة لك. أوزان الأجهزة تختلف من شركة لشركة، فاعتبر المستوى تقريبي.</p>
   <div class="sec">مؤقت الراحة</div>
   <div class="set"><div class="it col"><div class="l"><div class="ic" style="background:#2a1a10">⏱️</div><div>مدة الراحة<small>يشتغل تلقائياً بعد كل حفظ</small></div></div>
    <div class="seg" id="rest">${[0,60,90,120,180].map(v=>`<button data-v="${v}" class="${v===r?'on':''}">${v?(v>=60?(v/60)+'m':v+'s'):'Off'}</button>`).join('').replace('1.5m','1:30')}</div></div></div>
@@ -284,7 +310,7 @@ function renderSet(){
   <input type="file" id="file" accept="application/json,.json" hidden>
   <p class="info">الأوزان محفوظة على جهازك. ننصحك تسوي تصدير كل فترة وتحفظ الملف في الملفات أو iCloud، عشان لو غيّرت الجوال أو مسحت بيانات المتصفح ترجعها بالاستيراد.</p>
   ${standalone?'':`<div class="sec">ثبّت التطبيق</div><div class="set"><div class="it"><div class="l"><div class="ic" style="background:#2a1a10">📲</div><div>أضفه للشاشة الرئيسية<small>آيفون: من Safari اضغط زر المشاركة ⬆️ ثم «إضافة إلى الشاشة الرئيسية». أندرويد: من قائمة Chrome ⋮ ثم «تثبيت التطبيق».</small></div></div></div></div>`}
-  <p class="info" style="text-align:center;margin-top:18px">Workout Plan · v2.1</p>`;
+  <p class="info" style="text-align:center;margin-top:18px">Workout Plan · v2.2</p>`;
 }
 $('#v-set').addEventListener('click',async e=>{
   const rb=e.target.closest('#rest button');if(rb){ls.set(K.rest,+rb.dataset.v);renderSet();return}
@@ -296,7 +322,7 @@ $('#v-set').addEventListener('click',async e=>{
     const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);toast('تم تصدير النسخة');return}
   if(e.target.closest('#imp'))$('#file').click();
 });
-$('#v-set').addEventListener('change',async e=>{if(e.target.id!=='file')return;const f=e.target.files[0];if(!f)return;
+$('#v-set').addEventListener('change',async e=>{if(e.target.id==='bw'){const v=parseFloat(e.target.value);ls.set(K.bw,v>=30&&v<=250?v:0);renderWork();renderHeader();toast(v>=30?'تم حفظ وزنك':'تم مسح الوزن');return}if(e.target.id!=='file')return;const f=e.target.files[0];if(!f)return;
   try{const j=JSON.parse(await f.text());const src=j&&j.log?j.log:j;const copy=JSON.parse(JSON.stringify(LOG));const n=mergeInto(copy,src);
     LOG=copy;if(!saveLog())throw 0;toast(n?`تمت إضافة ${n} تسجيل`:'كل التسجيلات موجودة أصلاً');renderAll()}
   catch(_){toast('الملف غير صالح')}e.target.value=''});

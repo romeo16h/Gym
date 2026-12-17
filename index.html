@@ -113,6 +113,20 @@ main{padding:14px 16px calc(100px + var(--safe-b));max-width:760px;margin:auto}
 .mc1{background:#ff7a3d;color:#1a0d05}.mc2{background:#3a2216;color:#ffb48c}
 .key{display:flex;justify-content:center;align-items:center;gap:6px;color:var(--mute);font-size:11.5px;margin-top:8px}
 .key i{width:10px;height:10px;border-radius:3px;display:inline-block}.key .k1{background:#ff7a3d}.key .k2{background:#a8552f;margin-inline-start:8px}
+.lvl{margin-top:12px;background:var(--bg2);border-radius:18px;padding:14px}
+.lvh{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--mute)}
+.lvh b{font-size:17px}
+.lvb{position:relative;height:12px;margin:14px 2px 6px;border-radius:6px;background:#2a323e}
+.lvb i{position:absolute;top:0;bottom:0;opacity:.9}
+.lvb i:first-child{border-radius:0}.lvb i:last-child{border-radius:0 6px 6px 0}
+.lvb em{position:absolute;top:-6px;width:4px;height:24px;margin-left:-2px;background:#fff;border-radius:2px;box-shadow:0 0 0 3px rgba(0,0,0,.45)}
+.lvt{position:relative;display:grid;grid-template-columns:10% 20% 20% 20% 20% 10%;font-size:10.5px;color:var(--mute);text-align:center;font-family:"IBM Plex Sans Arabic",sans-serif}
+.lvt span:first-child{grid-column:2}
+.lvn{font-size:12.5px;color:var(--mute);margin-top:8px;line-height:1.6}
+.lvset{width:100%;padding:12px;border-radius:14px;background:var(--card);border:1px dashed var(--line);color:var(--acc2);font-weight:600}
+.chip.lvc{background:var(--card2);font-weight:700}
+.bwin{width:84px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg2);padding:10px;text-align:center;font:800 18px Inter,sans-serif;color:var(--ink);direction:ltr}
+.bwin:focus{outline:none;border-color:var(--acc)}
 /* progress */
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 10px;text-align:center}
@@ -212,6 +226,7 @@ nav button.on{color:var(--acc)}
 </nav>
 
 <script src="seed.js"></script>
+<script src="levels.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
