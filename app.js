@@ -203,11 +203,11 @@ function exCard(s,k){
      <svg class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
    </div>
    <div class="exb">
+     ${histBar(s)}
      <div class="gif${IMG[s]?' own':''}"><img src="${imgSrc(s)}" alt="${e.n}" loading="lazy"></div>
      <div class="imgact"><button data-a="pick">📷 ${IMG[s]?'غيّر الصورة':'حط صورتك'}</button>${IMG[s]?'<button data-a="unpick">↺ الرسمة الأصلية</button>':''}</div>
      ${levelBar(s)}
      ${bodyMap(s)}
-     ${histBar(s)}
      <a class="yt" href="${YTQ(e.y)}" target="_blank" rel="noopener"><svg width="22" height="22" viewBox="0 0 24 24"><path fill="#ff0000" d="M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12 31 31 0 0 0 1 16.8a3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1c.4-1.6.5-4.8.5-4.8s0-3.2-.5-4.8z"/><path fill="#fff" d="M9.7 15.1 15.5 12 9.7 8.9z"/></svg>شرح التمرين على يوتيوب</a>
      <div class="logbox"><h3>سجّل المجموعة · <span class="en">${esc(e.t)}</span></h3>
        <div class="steps">
