@@ -94,7 +94,7 @@ function suggested(){
 let cur=ls.get(K.day,null);
 const sug=suggested();
 if(cur==null||ls.get('gym.dayDate','')!==TODAY())cur=sug;
-const openSet=new Set();
+const openSet=new Set(),histSet=new Set();
 
 function renderHeader(){
   $('#date').textContent=dstr(Date.now(),{weekday:'long',day:'numeric',month:'long'});
@@ -181,6 +181,15 @@ picker.addEventListener('change',async()=>{const f=picker.files[0],s=picking;pic
 /* ================= شاشة التمرين ================= */
 function ring(p){const C=2*Math.PI*24;return `<svg class="ring" viewBox="0 0 58 58"><circle class="bgc" cx="29" cy="29" r="24"/><circle class="fgc" cx="29" cy="29" r="24" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-p)}" transform="rotate(-90 29 29)"/><text x="29" y="34" text-anchor="middle">${Math.round(p*100)}%</text></svg>`}
 
+function histBar(s){
+  const E=entries(s);if(!E.length)return '';
+  const g=[];E.slice().reverse().forEach(x=>{const k=dayKey(x.ts);const L=g[g.length-1];if(L&&L.k===k)L.x.push(x);else g.push({k,ts:x.ts,x:[x]})});
+  let m=0;const prSet=new Set();E.forEach((x,i)=>{if(i&&x.w>m)prSet.add(x.ts);m=Math.max(m,x.w)});
+  const op=histSet.has(s);
+  const rows=g.map(d=>`<div class="hrow"><em>${d.k===TODAY()?'اليوم':dstr(d.ts,{weekday:'short',day:'numeric',month:'short'})}</em><div class="hset">${d.x.slice().reverse().map(x=>`<span class="hv${prSet.has(x.ts)?' pr':''}">${prSet.has(x.ts)?'🔥 ':''}${fmt(x.w)}×${x.r}</span>`).join('')}</div></div>`).join('');
+  return `<div class="hbar${op?' on':''}"><button class="hhead" data-a="hist"><span>📋 آخر الأوزان <small>${g.length} ${g.length>2&&g.length<11?'مرات':'مرة'}</small></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button><div class="hbody">${rows}</div></div>`;
+}
+
 function exCard(s,k){
   const e=EX[s],L=last(s),B=best(s),T=todayOf(s),done=T.length>0,open=openSet.has(s);
   const chips=done?`<span class="chip ok">✓ <b>${T.length}</b> ${T.length>1?'مجموعات':'مجموعة'} اليوم</span>`:
@@ -198,6 +207,7 @@ function exCard(s,k){
      <div class="imgact"><button data-a="pick">📷 ${IMG[s]?'غيّر الصورة':'حط صورتك'}</button>${IMG[s]?'<button data-a="unpick">↺ الرسمة الأصلية</button>':''}</div>
      ${levelBar(s)}
      ${bodyMap(s)}
+     ${histBar(s)}
      <a class="yt" href="${YTQ(e.y)}" target="_blank" rel="noopener"><svg width="22" height="22" viewBox="0 0 24 24"><path fill="#ff0000" d="M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12 31 31 0 0 0 1 16.8a3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1c.4-1.6.5-4.8.5-4.8s0-3.2-.5-4.8z"/><path fill="#fff" d="M9.7 15.1 15.5 12 9.7 8.9z"/></svg>شرح التمرين على يوتيوب</a>
      <div class="logbox"><h3>سجّل المجموعة · <span class="en">${esc(e.t)}</span></h3>
        <div class="steps">
@@ -234,6 +244,7 @@ $('#v-work').addEventListener('click',e=>{
     if(!(w>0)||!(r>0)){toast('اكتب الوزن وعدد التكرارات');return}
     saveSet(s,w,r);return;
   }
+  if(a==='hist'){const h=card.querySelector('.hbar');h.classList.toggle('on');h.classList.contains('on')?histSet.add(s):histSet.delete(s);buzz(8);return}
   if(a==='again'){const L=last(s);if(L)saveSet(s,L.w,L.r);return}
   if(a==='rest'){const o=ls.get('gym.restEx',{}),c=restFor(s),i=REST_OPTS.indexOf(c);o[s]=REST_OPTS[(i+1)%REST_OPTS.length];ls.set('gym.restEx',o);renderWork();buzz(8);return}
 });

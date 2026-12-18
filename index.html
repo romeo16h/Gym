@@ -308,6 +308,16 @@ body.infocus.hasmini .timer{bottom:calc(100px + var(--safe-b))}
 .sheet h2{font:800 20px Inter,sans-serif;direction:ltr;text-align:right}
 .sheet .sub{color:var(--mute);font-size:13px;margin-top:2px}
 .chart{width:100%;height:190px;margin:16px 0 6px;background:var(--card);border-radius:18px;border:1px solid var(--line)}
+.hbar{margin-top:12px;background:var(--bg2);border-radius:18px;overflow:hidden}
+.hhead{width:100%;display:flex;align-items:center;justify-content:space-between;padding:14px;font-weight:700;font-size:14.5px;color:var(--ink);background:none}
+.hhead small{color:var(--mute);font-weight:600;font-size:12px;margin-inline-start:6px}
+.hhead svg{color:var(--mute);transition:transform .2s}.hbar.on .hhead svg{transform:rotate(180deg)}
+.hbody{display:none;padding:0 14px 8px}.hbar.on .hbody{display:block}
+.hrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.hrow em{font-style:normal;color:var(--mute);font-size:13px;flex:none}
+.hset{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;direction:ltr}
+.hv{font:700 13.5px Inter,sans-serif;background:var(--card2);padding:4px 10px;border-radius:999px}
+.hv.pr{color:var(--acc2)}
 .hist{list-style:none;margin-top:10px}
 .hist li{display:flex;align-items:center;justify-content:space-between;padding:12px 4px;border-bottom:1px solid var(--line)}
 .hist li em{font-style:normal;color:var(--mute);font-size:13px}
