@@ -212,11 +212,11 @@ function exCard(s,k){
        <div class="qrow">${L?`<button class="again" data-a="again">↻ نفس المرة الماضية <span class="en">${fmt(L.w)}×${L.r}</span></button>`:''}${restOn()?`<button class="restc" data-a="rest" title="مدة الراحة">⏱ <span class="en">${mmss(restFor(s))}</span></button>`:''}</div>
        ${done?`<div class="today">${T.map(x=>`<span class="chip"><b>${fmt(x.w)}×${x.r}</b></span>`).join('')}</div>`:''}
      </div>
+     ${histBar(s)}
      <div class="gif${IMG[s]?' own':''}"><img src="${imgSrc(s)}" alt="${e.n}" loading="lazy"></div>
      <div class="imgact"><button data-a="pick">📷 ${IMG[s]?'غيّر الصورة':'حط صورتك'}</button>${IMG[s]?'<button data-a="unpick">↺ الرسمة الأصلية</button>':''}</div>
      ${levelBar(s)}
      ${bodyMap(s)}
-     ${histBar(s)}
      <a class="yt" href="${YTQ(e.y)}" target="_blank" rel="noopener"><svg width="22" height="22" viewBox="0 0 24 24"><path fill="#ff0000" d="M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12 31 31 0 0 0 1 16.8a3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1c.4-1.6.5-4.8.5-4.8s0-3.2-.5-4.8z"/><path fill="#fff" d="M9.7 15.1 15.5 12 9.7 8.9z"/></svg>شرح التمرين على يوتيوب</a>
    </div></article>`;
 }
