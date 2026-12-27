@@ -225,7 +225,7 @@ function exCard(s,k){
 function renderWork(){
   const D=DAYS[cur],n=D.ex.filter(s=>todayOf(s).length).length,p=n/D.ex.length;
   const sugTxt=cur===sug?'':`<div class="sugg">المقترح اليوم: ${DAYS[sug].d} (${DAYS[sug].k})</div>`;
-  $('#v-work').innerHTML=`<div class="dsum"><div><h2>${D.d} · <span class="en">${D.k}</span></h2><p>${D.ex.length} تمارين · خلصت ${n}</p>${sugTxt}</div>${ring(p)}</div><button class="fstart" data-go2="focus">▶ ابدأ التمرين</button>`+D.ex.map(exCard).join('');
+  $('#v-work').innerHTML=`<div class="dsum"><div><h2>${D.d} · <span class="en">${D.k}</span></h2><p>${D.ex.length} تمارين · خلصت ${n}</p>${sugTxt}<button class="fmode" data-go2="focus">عرض تمرين تمرين ←</button></div>${ring(p)}</div>`+D.ex.map(exCard).join('');
 }
 
 $('#v-work').addEventListener('click',e=>{
@@ -265,32 +265,37 @@ function saveSet(s,w,r){
 const FK='gym.focus';
 const setsFor=s=>ls.get('gym.sets',{})[s]||3;
 let F=null; // {day,i}
-/* وقت التمرين: من «ابدأ التمرين» إلى «إنهاء» — يعتمد على ساعة الجهاز فيكمل حتى لو تقفل التطبيق */
+/* مؤقت التمرين: المستخدم يشغّله ويطفيه بنفسه — يعتمد على ساعة الجهاز فيكمل حتى لو تقفل التطبيق */
+const TK='gym.timer';let TM=ls.get(TK,null); // {start,day}
 const SK='gym.sessions',MIN=60000;
 const sessions=()=>{const v=ls.get(SK,[]);return Array.isArray(v)?v:[]};
 const hms=ms=>{const t=Math.max(0,Math.floor(ms/1000)),h=Math.floor(t/3600),m=Math.floor(t/60)%60,p=n=>String(n).padStart(2,'0');return (h?h+':'+p(m):m)+':'+p(t%60)};
 const clock=ts=>new Date(ts).toLocaleTimeString('ar-SA-u-nu-latn',{hour:'numeric',minute:'2-digit'});
 const setsIn=(a,b)=>Object.keys(LOG).flatMap(s=>LOG[s].filter(x=>x.ts>=a&&x.ts<=b).map(x=>({s,ts:x.ts})));
 const lastSetTs=f=>setsIn(f.start,Date.now()).reduce((m,x)=>Math.max(m,x.ts),0);
-function sessionStart(){ // رجعت لنفس التمرين خلال نص ساعة؟ نكمل نفس الوقت
-  const A=sessions(),p=A[A.length-1];
-  if(p&&p.day===cur&&dayKey(p.start)===TODAY()&&Date.now()-p.end<30*MIN){ls.set(SK,A.slice(0,-1));return p.start}
-  return Date.now()}
-function sessionSave(f){ // نسيت «إنهاء»؟ النهاية = آخر مجموعة
-  const L=lastSetTs(f);if(!L)return null;
-  const now=Date.now(),x={start:f.start,end:now-L>30*MIN?L:now,day:f.day};
-  ls.set(SK,[...sessions().filter(v=>v.start!==x.start),x]);return x}
-function fixStart(f){if(!f.start){const T=DAYS[f.day].ex.flatMap(todayOf).map(x=>x.ts);f.start=T.length?Math.min(...T):Date.now();ls.set(FK,f)}return f}
-const isStale=f=>Date.now()-Math.max(f.start,lastSetTs(f))>180*MIN;
-function tickFocus(){const t=$('#ft');if(t&&F)t.textContent=hms(Date.now()-F.start)}
-setInterval(tickFocus,1000);
+function timerPaint(){document.querySelectorAll('.wt').forEach(b=>{b.classList.toggle('run',!!TM);b.setAttribute('aria-label',TM?'إيقاف مؤقت التمرين':'تشغيل مؤقت التمرين');b.innerHTML=`<i>${TM?'■':'▶'}</i><b class="en">${TM?hms(Date.now()-TM.start):'0:00'}</b>`})}
+function timerTick(){if(TM)document.querySelectorAll('.wt b').forEach(b=>b.textContent=hms(Date.now()-TM.start))}
+setInterval(timerTick,1000);
+function timerSet(v){TM=v;ls.set(TK,v);timerPaint()}
+function sessionSave(end){const x={start:TM.start,end,day:TM.day};ls.set(SK,[...sessions().filter(v=>v.start!==x.start),x]);return x}
+function timerToggle(){
+  buzz(15);
+  if(!TM){timerSet({start:Date.now(),day:F?F.day:cur});return}
+  const now=Date.now();
+  if(now-TM.start<MIN&&!lastSetTs(TM)){timerSet(null);toast('أقل من دقيقة، ما انحفظ');return}
+  const x=sessionSave(now);timerSet(null);showSummary(x)}
+function timerCheck(){ // نسيه شغّال: 3 ساعات بدون أي مجموعة → يوقف عند آخر مجموعة
+  if(!TM)return;const L=lastSetTs(TM);if(Date.now()-Math.max(TM.start,L)<=180*MIN)return;
+  if(L)sessionSave(L);timerSet(null);toast(L?'المؤقت كان شغّال، وقّفته عند آخر مجموعة':'المؤقت كان شغّال بدون تسجيل، صفّرته')}
+document.addEventListener('click',e=>{if(e.target.closest('.wt'))timerToggle()});
 function showSummary(x){
   const L=setsIn(x.start,x.end),n=L.length,e=new Set(L.map(v=>v.s)).size,sh=$('#sheet');sh.onclick=null;detailS=null;
-  sh.innerHTML=`<div class="grab"></div><button class="x" data-close>✕</button><div class="sumr"><p>💪 خلصت تمرينك</p><b class="en">${hms(x.end-x.start)}</b><small>من ${clock(x.start)} إلى ${clock(x.end)}</small></div>
-   <div class="stats"><div class="stat"><b class="en">${e}</b><small>تمارين</small></div><div class="stat"><b class="en">${n}</b><small>مجموعة</small></div></div><button class="fsave" data-close style="width:100%;margin-top:14px">تم</button>`;
+  sh.innerHTML=`<div class="grab"></div><button class="x" data-close>✕</button><div class="sumr"><p>💪 وقت تمرينك</p><b class="en">${hms(x.end-x.start)}</b><small>من ${clock(x.start)} إلى ${clock(x.end)}</small></div>
+   ${n?`<div class="stats"><div class="stat"><b class="en">${e}</b><small>تمارين</small></div><div class="stat"><b class="en">${n}</b><small>مجموعة</small></div></div>`:''}<div class="fbtn"><button class="fsave" data-close>تم</button><button class="fsame" data-resume>كمّل الوقت</button></div>`;
+  sh.onclick=ev=>{if(!ev.target.closest('[data-resume]'))return;sh.onclick=null;ls.set(SK,sessions().filter(v=>v.start!==x.start));timerSet({start:x.start,day:x.day});closeSheet()};
   $('#sbg').classList.add('on');sh.classList.add('on')}
-function focusStart(i){F={day:cur,i:i||0,date:TODAY(),start:sessionStart()};ls.set(FK,F);document.body.classList.add('infocus');renderFocus();buzz(15)}
-function focusEnd(quiet){const x=sessionSave(F);F=null;ls.set(FK,null);document.body.classList.remove('infocus');$('#focus').innerHTML='';renderAll();if(x&&!quiet)showSummary(x)}
+function focusStart(i){F={day:cur,i:i||0,date:TODAY()};ls.set(FK,F);document.body.classList.add('infocus');renderFocus();buzz(15)}
+function focusEnd(){F=null;ls.set(FK,null);document.body.classList.remove('infocus');$('#focus').innerHTML='';renderAll()}
 function focusPrev(s){const T=todayOf(s);return T.length?T[T.length-1]:last(s)}
 function renderFocus(){
   const el=$('#focus');if(!F){el.innerHTML='';return}
@@ -313,16 +318,17 @@ function renderFocus(){
   }
   const done=T.length>=tgt;
   el.innerHTML=`<div class="fwrap">
-   <div class="ftop"><button class="fx" data-f="end">إنهاء</button><b class="ft en" id="ft" role="timer" aria-label="وقت التمرين">${hms(Date.now()-F.start)}</b><span>تمرين <span class="en">${F.i+1}</span> من <span class="en">${D.ex.length}</span> </span></div>
+   <div class="ftop"><button class="fx" data-f="end">خروج</button><button class="wt"></button><span>تمرين <span class="en">${F.i+1}</span> من <span class="en">${D.ex.length}</span> </span></div>
    <div class="fpg">${D.ex.map((x,j)=>`<i class="${todayOf(x).length>=setsFor(x)?'ok':''}${j===F.i?' now':''}"></i>`).join('')}</div>
    <div class="fhead"><button class="fimg" data-f="img"><img src="${imgSrc(s)}" alt=""></button>
      <div class="fhi"><div class="nm">${(()=>{const E=entries(s);if(E.length<2)return "";const f=E[0].w,b=best(s).w,p=f>0?Math.round((b-f)/f*100):0;return p?`<span class="fpct">${p>0?"+":""}${p}%</span> `:""})()}${e.n}</div><div class="fsub">${L?`<b style="color:${LVC[Math.max(0,L.li)]}">${LV[Math.max(0,L.li)]}</b> · `:''}<span class="en">${esc(e.t)}</span></div>
      <div class="ftgt">الهدف <button data-f="t-">−</button><b class="en">${setsFor(s)}</b><button data-f="t+">+</button> مجموعات</div></div></div>
    ${F.big?`<div class="fbig"><img src="${imgSrc(s)}" alt="${e.n}"></div>`:''}
    <div class="flist">${rows}</div>
-   ${done?`<div class="fdone">✓ خلصت ${e.n}<div class="fbtn"><button class="fsave" data-f="next">${F.i<D.ex.length-1?'التمرين التالي ←':'إنهاء التمرين'}</button><button class="fsame" data-f="extra">＋ مجموعة زيادة</button></div></div>`:''}
+   ${done?`<div class="fdone">✓ خلصت ${e.n}<div class="fbtn"><button class="fsave" data-f="next">${F.i<D.ex.length-1?'التمرين التالي ←':'تم'}</button><button class="fsame" data-f="extra">＋ مجموعة زيادة</button></div></div>`:''}
    <div class="fnav"><button data-f="prev" ${F.i?'':'disabled'}>→ ${F.i?EX[D.ex[F.i-1]].n:''}</button><button data-f="nextx" ${F.i<D.ex.length-1?'':'disabled'}>${F.i<D.ex.length-1?EX[D.ex[F.i+1]].n:''} ←</button></div>
   </div>`;
+  timerPaint();
 }
 $('#focus').addEventListener('click',e=>{
   const b=e.target.closest('[data-f]');if(!b||!F)return;const a=b.dataset.f,D=DAYS[F.day],s=D.ex[F.i];
@@ -524,7 +530,7 @@ function renderSet(){
   <input type="file" id="file" accept="application/json,.json" hidden>
   <p class="info">الأوزان محفوظة على جهازك. ننصحك تسوي تصدير كل فترة وتحفظ الملف في الملفات أو iCloud، عشان لو غيّرت الجوال أو مسحت بيانات المتصفح ترجعها بالاستيراد.</p>
   ${standalone?'':`<div class="sec">ثبّت التطبيق</div><div class="set"><div class="it"><div class="l"><div class="ic" style="background:#2a1a10">📲</div><div>أضفه للشاشة الرئيسية<small>آيفون: من Safari اضغط زر المشاركة ⬆️ ثم «إضافة إلى الشاشة الرئيسية». أندرويد: من قائمة Chrome ⋮ ثم «تثبيت التطبيق».</small></div></div></div></div>`}
-  <p class="info" style="text-align:center;margin-top:18px">Workout Plan · v3.8</p>`;
+  <p class="info" style="text-align:center;margin-top:18px">Workout Plan · v3.9</p>`;
 }
 $('#v-set').addEventListener('click',async e=>{
   const rb=e.target.closest('#rest button');if(rb){ls.set('gym.restOn',rb.dataset.v==='1');renderSet();renderWork();return}
@@ -556,9 +562,11 @@ addEventListener('scroll',()=>$('#top').classList.toggle('sc',scrollY>4),{passiv
 
 function renderAll(){renderHeader();renderWork();if(view==='prog')renderProg();if(view==='set')renderSet()}
 renderAll();
-{const f=ls.get(FK,null);if(f&&DAYS[f.day]&&(f.start||f.date===TODAY())){F=fixStart(f);if(isStale(F))focusEnd(true);else{cur=f.day;document.body.classList.add('infocus');renderFocus()}}}
+{const f=ls.get(FK,null);if(f&&f.start){if(!TM)timerSet({start:f.start,day:f.day});delete f.start;ls.set(FK,f)} // ترحيل من v3.8
+ if(f&&f.date===TODAY()&&DAYS[f.day]){F=f;cur=f.day;document.body.classList.add('infocus');renderFocus()}}
+timerCheck();timerPaint();
 loadImgs().then(()=>{if(Object.keys(IMG).length){renderAll();renderFocus()}});
 // تحديث لو انفتح التطبيق في يوم جديد
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){LOG=ls.get(K.log,LOG);if(F&&isStale(F))focusEnd(true);renderAll();renderFocus();if(tEnd&&Date.now()<tEnd+6000){clearInterval(tInt);tInt=setInterval(tick,250);tick()}}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){LOG=ls.get(K.log,LOG);TM=ls.get(TK,null);timerCheck();timerPaint();renderAll();renderFocus();if(tEnd&&Date.now()<tEnd+6000){clearInterval(tInt);tInt=setInterval(tick,250);tick()}}});
 
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}

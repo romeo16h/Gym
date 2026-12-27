@@ -230,7 +230,10 @@ body.infocus .timer{bottom:calc(20px + var(--safe-b))}
 body.infocus.hasmini .timer{bottom:calc(100px + var(--safe-b))}
 .fwrap{max-width:640px;margin:auto}
 .ftop{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;color:var(--mute);font-size:13.5px}
-.ft{font:800 20px Inter,sans-serif;font-variant-numeric:tabular-nums;color:var(--acc2)}.ftop>.fx{justify-self:start}.ftop>span{justify-self:end}
+.wt{display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:6px 14px;border-radius:99px;background:var(--card);border:1px solid var(--line);color:var(--ink);direction:ltr}.wt i{font-style:normal;font-size:12px;color:var(--acc2)}.wt b{font:800 18px Inter,sans-serif;font-variant-numeric:tabular-nums}
+.wt.run{background:var(--acc);border-color:var(--acc);color:#1a0d05}.wt.run i{color:#1a0d05}
+.fmode{margin-top:8px;padding:6px 0;background:none;color:var(--acc2);font-weight:600;font-size:13.5px}
+.ftop>.fx{justify-self:start}.ftop>span{justify-self:end}
 .sumr{text-align:center;padding:14px 0 16px}.sumr p{font-weight:600;font-size:17px;margin:0}.sumr b{display:block;font:800 46px/1.3 Inter,sans-serif;font-variant-numeric:tabular-nums;color:var(--acc2)}.sumr small{color:var(--mute);font-size:14px}.sumr+.stats{grid-template-columns:1fr 1fr}
 .ddur{margin-top:12px;padding:10px 12px;border-radius:14px;background:var(--card2);font-size:14px}.ddur b{color:var(--acc2);margin-inline-start:6px}
 .fx{padding:8px 14px;border-radius:12px;background:var(--card2);font-weight:600;color:var(--ink)}
@@ -367,6 +370,7 @@ nav button.on{color:var(--acc)}
 <header class="top" id="top">
   <div class="hrow">
     <div class="hello"><small id="date"></small><h1 id="title">التمرين</h1></div>
+    <button class="wt" id="wt"></button>
     <div class="streak" title="عدد أيام التمرين هذا الشهر">🔥 <span class="en" id="mcount">0</span></div>
   </div>
   <div class="days" id="days"></div>
