@@ -1,13 +1,14 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Workout Plan</title>
-<meta name="theme-color" content="#0f1318">
+<meta name="theme-color" content="#f3f4f6">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<script>try{var t=localStorage.getItem('gym.lightDefault')?JSON.parse(localStorage.getItem('gym.theme')):'light';if(t==='dark'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches)){document.documentElement.dataset.theme='dark';document.querySelector('meta[name=theme-color]').content='#0f1318';document.querySelector('meta[name=apple-mobile-web-app-status-bar-style]').content='black-translucent'}}catch(_){}</script>
 <meta name="apple-mobile-web-app-title" content="Workout">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
@@ -228,7 +229,10 @@ body.infocus .mini{z-index:36;bottom:calc(10px + var(--safe-b))}
 body.infocus .timer{bottom:calc(20px + var(--safe-b))}
 body.infocus.hasmini .timer{bottom:calc(100px + var(--safe-b))}
 .fwrap{max-width:640px;margin:auto}
-.ftop{display:flex;justify-content:space-between;align-items:center;color:var(--mute);font-size:13.5px}
+.ftop{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;color:var(--mute);font-size:13.5px}
+.ft{font:800 20px Inter,sans-serif;font-variant-numeric:tabular-nums;color:var(--acc2)}.ftop>.fx{justify-self:start}.ftop>span{justify-self:end}
+.sumr{text-align:center;padding:14px 0 16px}.sumr p{font-weight:600;font-size:17px;margin:0}.sumr b{display:block;font:800 46px/1.3 Inter,sans-serif;font-variant-numeric:tabular-nums;color:var(--acc2)}.sumr small{color:var(--mute);font-size:14px}.sumr+.stats{grid-template-columns:1fr 1fr}
+.ddur{margin-top:12px;padding:10px 12px;border-radius:14px;background:var(--card2);font-size:14px}.ddur b{color:var(--acc2);margin-inline-start:6px}
 .fx{padding:8px 14px;border-radius:12px;background:var(--card2);font-weight:600;color:var(--ink)}
 .fpg{display:flex;gap:5px;margin:12px 0 14px}.fpg i{flex:1;height:5px;border-radius:3px;background:var(--line)}.fpg i.ok{background:var(--good)}.fpg i.now{background:var(--acc)}
 .fhead{display:flex;gap:12px;align-items:center}
